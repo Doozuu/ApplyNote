@@ -4,7 +4,10 @@ import { APPLICATION_STAGES } from '@/constants/application-stage'
 export const createApplicationSchema = z.object({
   companyName: z.string().min(1, '회사명을 입력해주세요').max(120, '회사명은 120자 이내로 입력해주세요'),
   roleName: z.string().min(1, '직무명을 입력해주세요').max(120, '직무명은 120자 이내로 입력해주세요'),
-  companyGroup: z.enum(['large_enterprise', 'mid_sized', 'startup', 'public', 'foreign_company', 'other']).nullish(),
+  companyGroup: z.preprocess(
+    (value) => (value === '' ? null : value),
+    z.enum(['large_enterprise', 'mid_sized', 'startup', 'public', 'foreign_company', 'other']).nullish(),
+  ),
   industry: z.string().nullish(),
   employmentType: z.string().nullish(),
   sourcePlatform: z.enum(['saramin', 'jobkorea', 'wanted', 'linkedin', 'company_site', 'other']).optional(),
@@ -22,8 +25,12 @@ export type CreateApplicationFormValues = z.infer<typeof createApplicationSchema
 
 export const applicationFilterSchema = z.object({
   q: z.string().optional(),
+  companyName: z.string().optional(),
+  roleName: z.string().optional(),
   currentStage: z.enum(APPLICATION_STAGES as [string, ...string[]]).optional(),
+  currentStages: z.array(z.enum(APPLICATION_STAGES as [string, ...string[]])).optional(),
   resultStatus: z.enum(['pending', 'passed', 'failed', 'cancelled']).optional(),
+  resultStatuses: z.array(z.enum(['pending', 'passed', 'failed', 'cancelled'])).optional(),
   industry: z.string().optional(),
   sourcePlatform: z.enum(['saramin', 'jobkorea', 'wanted', 'linkedin', 'company_site', 'other']).optional(),
   scope: z.enum(['all', 'active', 'this_week', 'result_followup', 'ended']).optional(),

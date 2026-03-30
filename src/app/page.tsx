@@ -1,103 +1,332 @@
-import Image from "next/image";
+'use client'
+
+import Image from 'next/image'
+import Link from 'next/link'
+import { useEffect, useState } from 'react'
+
+const flowBlocks = [
+  {
+    step: 'Step 01',
+    title: ['공고 입력이', '정리의 시작이 됩니다'],
+    body:
+      'URL을 붙여넣으면 회사명, 직무, 마감일, 전형 정보가 자동으로 채워집니다. 더 이상 직접 옮겨 적지 않아도 됩니다.',
+    imageSrc: '/landing/flow-01-url-input.gif',
+    imageAlt: '공고 URL 입력 자동 파싱 데모',
+    fallback: 'URL 붙여넣기 → 공고 자동 파싱',
+    reverse: false,
+  },
+  {
+    step: 'Step 02',
+    title: ['지원할수록 일정과', '진행 상황이 선명해집니다'],
+    body:
+      '마감, 면접, 결과 확인 일정이 캘린더와 대시보드에 자동으로 정리됩니다. 지금 무엇을 해야 하는지 항상 명확하게 보입니다.',
+    imageSrc: '/landing/flow-02-dashboard.gif',
+    imageAlt: '대시보드와 캘린더 일정 관리 데모',
+    fallback: '대시보드 · 캘린더 일정 확인',
+    reverse: true,
+  },
+  {
+    step: 'Step 03',
+    title: ['매번 새로 쓰지 않고,', '잘된 서류를 다시 활용합니다'],
+    body:
+      '자기소개서 항목, 면접 답변, 이력서를 저장하고 다음 지원에 바로 연결합니다. 준비할수록 더 빠르게 지원할 수 있습니다.',
+    imageSrc: '/landing/flow-03-materials.gif',
+    imageAlt: '지원 자료 재사용 데모',
+    fallback: '이력서 · 자기소개서 재사용',
+    reverse: false,
+  },
+] as const
+
+const faqs = [
+  {
+    question: '어떤 채용 플랫폼을 지원하나요?',
+    answer:
+      '잡코리아, 사람인, 원티드, 링크드인 등 주요 채용 플랫폼 URL을 지원합니다. 지원하지 않는 플랫폼의 경우 직접 입력 방식으로 지원 정보를 추가할 수 있습니다.',
+  },
+  {
+    question: '공고 정보가 자동으로 채워지지 않으면 어떻게 하나요?',
+    answer:
+      '파싱에 실패하거나 일부 정보가 누락된 경우, 다음 단계에서 직접 수정하거나 수동으로 입력할 수 있습니다. 공고 URL 없이 처음부터 직접 입력하는 방식도 지원합니다.',
+  },
+  {
+    question: '기존에 관리하던 지원 내역을 가져올 수 있나요?',
+    answer:
+      '현재 버전에서는 직접 입력 방식으로 기존 지원을 추가할 수 있습니다. CSV 가져오기 기능은 추후 지원 예정입니다.',
+  },
+  {
+    question: '저장된 자기소개서와 이력서는 안전하게 관리되나요?',
+    answer:
+      '모든 데이터는 암호화되어 저장되며, 본인만 접근할 수 있습니다. 언제든지 데이터를 삭제하거나 계정을 탈퇴할 수 있습니다.',
+  },
+  {
+    question: '모바일에서도 사용할 수 있나요?',
+    answer: '현재는 데스크톱 환경에 최적화되어 있습니다. 모바일 대응은 추후 업데이트 예정입니다.',
+  },
+] as const
+
+function DemoImage({
+  src,
+  alt,
+  fallback,
+  minHeight = 'min-h-[220px]',
+}: {
+  src: string
+  alt: string
+  fallback: string
+  minHeight?: string
+}) {
+  const [failed, setFailed] = useState(false)
+
+  if (failed) {
+    return (
+      <div className={`flex ${minHeight} flex-col items-center justify-center gap-3 bg-[var(--color-surface)] px-6 py-11 text-center`}>
+        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-primary-soft)] px-3 py-1 text-[10px] font-bold tracking-[0.08em] text-[var(--color-primary)]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-primary)]" />
+          GIF
+        </span>
+        <p className="max-w-[220px] text-[13px] leading-6 text-[var(--color-text-tertiary)]">{fallback}</p>
+      </div>
+    )
+  }
+
+  return (
+    <Image
+      src={src}
+      alt={alt}
+      width={1120}
+      height={720}
+      unoptimized
+      className="block h-auto w-full"
+      onError={() => setFailed(true)}
+    />
+  )
+}
 
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const [isScrolled, setIsScrolled] = useState(false)
+  const [openFaqIndex, setOpenFaqIndex] = useState(0)
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+  useEffect(() => {
+    const handleScroll = () => setIsScrolled(window.scrollY > 10)
+    handleScroll()
+    window.addEventListener('scroll', handleScroll)
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
+
+  return (
+    <>
+      <style jsx global>{`
+        html {
+          scroll-behavior: smooth;
+        }
+      `}</style>
+      <div className="min-h-screen bg-white text-[var(--color-text-primary)]">
+        <nav
+        className={`sticky top-0 z-50 h-16 border-b border-[var(--color-border-subtle)] bg-white/92 backdrop-blur-[12px] transition-shadow ${
+          isScrolled ? 'shadow-[0_1px_16px_rgba(0,0,0,0.06)]' : ''
+        }`}
+        >
+          <div className="mx-auto flex h-full max-w-[var(--max-width-landing)] items-center gap-0 px-10">
+            <Link href="/" className="mr-12 flex shrink-0 items-center gap-2 no-underline">
+              <div className="flex h-7 w-7 items-center justify-center rounded-[7px] bg-[var(--color-primary)] text-[14px] font-extrabold tracking-[-0.05em] text-white">
+                A
+              </div>
+              <span className="text-[15px] font-bold tracking-[-0.02em] text-[var(--color-text-primary)]">ApplyNote</span>
+            </Link>
+
+            <div className="flex flex-1 items-center gap-0.5">
+              <a href="#flow" className="rounded-[var(--radius-sm)] px-3 py-1.5 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-text-primary)]">
+                기능
+              </a>
+              <a href="#faq" className="rounded-[var(--radius-sm)] px-3 py-1.5 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-text-primary)]">
+                FAQ
+              </a>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Link href="/login" className="rounded-[var(--radius-sm)] px-3 py-1.5 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-text-primary)]">
+                로그인
+              </Link>
+              <Link href="/login" className="inline-flex h-9 items-center gap-1 rounded-[var(--radius)] bg-[var(--color-primary)] px-[18px] text-[13px] font-semibold text-white transition-colors hover:bg-[var(--color-primary-hover)]">
+                시작하기 <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          </div>
+        </nav>
+
+      <section className="overflow-hidden bg-white px-0 py-[100px] pb-20">
+        <div className="mx-auto grid max-w-[var(--max-width-landing)] grid-cols-2 items-center gap-[72px] px-10">
+          <div>
+            <span className="mb-5 inline-block rounded-full bg-[var(--color-primary-soft)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--color-primary)]">
+              취업 지원 관리 도구
+            </span>
+            <h1 className="mb-5 text-[50px] leading-[1.12] font-bold tracking-[-0.03em] text-[var(--color-text-primary)]">
+              흩어진 지원 정보를
+              <br />
+              <span className="text-[var(--color-primary)]">한 곳에서</span> 정리하세요
+            </h1>
+            <p className="mb-9 max-w-[440px] text-[17px] leading-[1.7] text-[var(--color-text-secondary)]">
+              공고 URL 하나로 회사, 직무, 마감일이 자동으로 채워집니다. 일정과 자료까지 한 흐름에서 관리하세요.
+            </p>
+            <div className="flex items-center gap-3">
+              <Link href="/login" className="inline-flex h-11 items-center rounded-[var(--radius)] bg-[var(--color-primary)] px-[22px] text-[14px] font-semibold text-white transition-colors hover:bg-[var(--color-primary-hover)]">
+                시작하기 →
+              </Link>
+            </div>
+          </div>
+
+          <div className="relative">
+            <div className="absolute top-[-40px] right-[-60px] h-[480px] w-[480px] rounded-full bg-[var(--color-primary-soft)] opacity-50" />
+            <div className="relative z-10 overflow-hidden rounded-[calc(var(--radius)+8px)] border border-[var(--color-border-subtle)] bg-white shadow-[0_4px_32px_rgba(0,0,0,0.08),0_1px_4px_rgba(0,0,0,0.04)]">
+              <DemoImage src="/landing/hero-demo.gif" alt="ApplyNote 데모" fallback="공고 URL 입력 → 자동 파싱 → 지원 관리 흐름" minHeight="min-h-[260px]" />
+            </div>
+          </div>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
-  );
+      </section>
+
+      <section id="flow" className="bg-[var(--color-surface)] py-24">
+        <div className="mx-auto mb-[72px] max-w-[var(--max-width-landing)] px-10">
+          <h2 className="mb-3 text-[36px] leading-[1.2] font-bold tracking-[-0.025em] text-[var(--color-text-primary)]">
+            공고부터 회고까지, 한 흐름 안에서
+          </h2>
+          <p className="max-w-[480px] text-[16px] leading-[1.6] text-[var(--color-text-secondary)]">
+            지원 과정에 필요한 정보와 준비물을 한곳에서 관리하세요.
+          </p>
+        </div>
+
+        <div className="mx-auto flex max-w-[var(--max-width-landing)] flex-col px-10">
+          {flowBlocks.map((block) => (
+            <div
+              key={block.step}
+              className={`grid grid-cols-2 items-center gap-20 border-t border-[var(--color-border-subtle)] py-14 last:border-b ${
+                block.reverse ? '[&>*:first-child]:order-2 [&>*:last-child]:order-1' : ''
+              }`}
+            >
+              <div>
+                <div className="mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--color-primary)] before:inline-block before:h-px before:w-5 before:bg-[var(--color-primary)] before:opacity-50 before:content-['']">
+                  {block.step}
+                </div>
+                <h3 className="mb-3.5 text-[24px] leading-[1.3] font-bold tracking-[-0.02em] text-[var(--color-text-primary)]">
+                  {block.title[0]}
+                  <br />
+                  {block.title[1]}
+                </h3>
+                <p className="max-w-[400px] text-[15px] leading-[1.75] text-[var(--color-text-secondary)]">{block.body}</p>
+              </div>
+
+              <div className="overflow-hidden rounded-[calc(var(--radius)+4px)] border border-[var(--color-border-subtle)] bg-white shadow-[0_2px_16px_rgba(0,0,0,0.05)]">
+                <DemoImage src={block.imageSrc} alt={block.imageAlt} fallback={block.fallback} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="faq" className="bg-white py-20">
+        <div className="mx-auto max-w-[720px] px-10">
+          <div className="mb-12 text-center">
+            <h2 className="text-[36px] leading-[1.2] font-bold tracking-[-0.025em] text-[var(--color-text-primary)]">자주 묻는 질문</h2>
+          </div>
+
+          <div className="flex flex-col">
+            {faqs.map((faq, index) => {
+              const isOpen = openFaqIndex === index
+
+              return (
+                <div
+                  key={faq.question}
+                  className="cursor-pointer border-t border-[var(--color-border-subtle)] last:border-b"
+                  onClick={() => setOpenFaqIndex(isOpen ? -1 : index)}
+                >
+                  <button
+                    type="button"
+                    className="flex w-full cursor-pointer items-center justify-between gap-4 py-5 text-left"
+                  >
+                    <span className="text-[15px] leading-[1.4] font-semibold text-[var(--color-text-primary)]">{faq.question}</span>
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--color-border-subtle)] text-[var(--color-text-tertiary)] transition-all ${
+                        isOpen ? 'rotate-45 border-[var(--color-primary)] bg-[var(--color-primary-soft)] text-[var(--color-primary)]' : ''
+                      }`}
+                    >
+                      <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
+                        <path d="M5 1V9M1 5H9" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+                      </svg>
+                    </span>
+                  </button>
+                  {isOpen ? (
+                    <div className="max-w-[580px] pb-5 text-[14px] leading-[1.7] text-[var(--color-text-secondary)]">
+                      {faq.answer}
+                    </div>
+                  ) : null}
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-[#0F1117] py-24 text-center">
+        <div className="mx-auto max-w-[var(--max-width-landing)] px-10">
+          <div className="mb-4 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6366F1]">지금 바로 시작하세요</div>
+          <h2 className="mb-4 text-[36px] leading-[1.2] font-bold tracking-[-0.025em] text-white">지원 관리, 이제 한 곳에서</h2>
+          <p className="mb-10 text-[16px] text-[#6B7280]">공고 URL 하나로 시작할 수 있습니다.</p>
+          <Link href="/login" className="inline-flex h-[50px] items-center rounded-[var(--radius)] bg-white px-8 text-[15px] font-semibold text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-surface)]">
+            시작하기 →
+          </Link>
+        </div>
+      </section>
+
+        <footer className="border-t border-[#1E2028] bg-[#0F1117] px-0 py-12 pb-7">
+        <div className="mx-auto mb-10 grid max-w-[var(--max-width-landing)] grid-cols-[1.4fr_1fr_1fr_1fr] gap-10 px-10">
+          <div>
+            <Link href="/" className="mb-3 flex items-center gap-2 no-underline">
+              <div className="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--color-primary)] text-[11px] font-extrabold text-white">
+                A
+              </div>
+              <span className="text-[14px] font-bold text-[#E5E7EB]">ApplyNote</span>
+            </Link>
+            <p className="text-[13px] leading-[1.6] text-[#6B7280]">
+              한국 구직자를 위한
+              <br />
+              취업 지원 관리 도구
+            </p>
+          </div>
+
+          <div>
+            <div className="mb-3.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#4B5563]">서비스</div>
+            <ul className="flex list-none flex-col gap-2.5">
+              <li><a href="#flow" className="text-[13px] text-[#6B7280] transition-colors hover:text-[#E5E7EB]">기능</a></li>
+              <li><a href="#flow" className="text-[13px] text-[#6B7280] transition-colors hover:text-[#E5E7EB]">사용 흐름</a></li>
+              <li><a href="#faq" className="text-[13px] text-[#6B7280] transition-colors hover:text-[#E5E7EB]">업데이트</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <div className="mb-3.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#4B5563]">지원</div>
+            <ul className="flex list-none flex-col gap-2.5">
+              <li><a href="#faq" className="text-[13px] text-[#6B7280] transition-colors hover:text-[#E5E7EB]">FAQ</a></li>
+              <li><Link href="/legal/privacy" className="text-[13px] text-[#6B7280] transition-colors hover:text-[#E5E7EB]">개인정보처리방침</Link></li>
+              <li><Link href="/legal/terms" className="text-[13px] text-[#6B7280] transition-colors hover:text-[#E5E7EB]">이용약관</Link></li>
+            </ul>
+          </div>
+
+          <div>
+            <div className="mb-3.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#4B5563]">바로가기</div>
+            <ul className="flex list-none flex-col gap-2.5">
+              <li><Link href="/login" className="text-[13px] text-[#6B7280] transition-colors hover:text-[#E5E7EB]">로그인</Link></li>
+              <li><Link href="/onboarding" className="text-[13px] text-[#6B7280] transition-colors hover:text-[#E5E7EB]">온보딩</Link></li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="mx-auto flex max-w-[var(--max-width-landing)] items-center justify-between border-t border-[#1E2028] px-10 pt-5">
+          <span className="text-[12px] text-[#4B5563]">© 2026 ApplyNote. All rights reserved.</span>
+          <Link href="/login" className="flex items-center gap-1 text-[13px] font-semibold text-white transition-opacity hover:opacity-80">
+            시작하기 →
+          </Link>
+        </div>
+        </footer>
+      </div>
+    </>
+  )
 }

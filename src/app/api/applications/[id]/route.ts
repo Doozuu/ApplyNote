@@ -33,6 +33,34 @@ function mapDetailRow(row: Record<string, unknown>) {
   }
 }
 
+function mapLinkedAssetRow(row: Record<string, unknown>) {
+  const asset = (row.assets ?? {}) as Record<string, unknown>
+
+  return {
+    id: asset.id,
+    title: asset.title,
+    type: asset.type,
+    externalUrl: asset.external_url,
+    fileUrl: asset.file_url,
+    linkedAt: row.created_at,
+    usageType: row.usage_type,
+  }
+}
+
+function mapScheduleEventRow(row: Record<string, unknown>) {
+  return {
+    id: row.id,
+    title: row.title,
+    type: row.type,
+    startAt: row.start_at,
+    endAt: row.end_at,
+    description: row.description,
+    status: row.status,
+    allDay: row.all_day,
+    stage: row.stage,
+  }
+}
+
 export async function GET(request: NextRequest, context: RouteContext) {
   const supabase = await createClient()
   const { data: { user }, error: authError } = await supabase.auth.getUser()
@@ -74,11 +102,24 @@ export async function GET(request: NextRequest, context: RouteContext) {
     changedAt: h.changed_at,
   }))
 
+  const { data: assetLinks } = await supabase
+    .from('application_asset_links')
+    .select('id, usage_type, created_at, assets(id, title, type, external_url, file_url)')
+    .eq('application_id', id)
+
+  const { data: scheduleEvents } = await supabase
+    .from('schedule_events')
+    .select('id, title, type, start_at, end_at, description, status, all_day, stage')
+    .eq('application_id', id)
+    .order('start_at', { ascending: true })
+
   return NextResponse.json({
     success: true,
     data: {
       application: mapDetailRow(data as Record<string, unknown>),
       stageHistories,
+      linkedAssets: (assetLinks ?? []).map((link) => mapLinkedAssetRow(link as Record<string, unknown>)),
+      scheduleEvents: (scheduleEvents ?? []).map((event) => mapScheduleEventRow(event as Record<string, unknown>)),
     },
   })
 }

@@ -19,6 +19,7 @@ function mapRow(row: Record<string, unknown>) {
     lastActivityAt: row.last_activity_at,
     endedAt: row.ended_at,
     createdAt: row.created_at,
+    updatedAt: row.updated_at,
   }
 }
 
@@ -36,8 +37,12 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
   const filterParsed = applicationFilterSchema.safeParse({
     q: searchParams.get('q') ?? undefined,
+    companyName: searchParams.get('companyName') ?? undefined,
+    roleName: searchParams.get('roleName') ?? undefined,
     currentStage: searchParams.get('currentStage') ?? undefined,
+    currentStages: searchParams.getAll('currentStages').length > 0 ? searchParams.getAll('currentStages') : undefined,
     resultStatus: searchParams.get('resultStatus') ?? undefined,
+    resultStatuses: searchParams.getAll('resultStatuses').length > 0 ? searchParams.getAll('resultStatuses') : undefined,
     industry: searchParams.get('industry') ?? undefined,
     sourcePlatform: searchParams.get('sourcePlatform') ?? undefined,
     scope: searchParams.get('scope') ?? undefined,
@@ -56,8 +61,12 @@ export async function GET(request: NextRequest) {
 
   const {
     q,
+    companyName,
+    roleName,
     currentStage,
+    currentStages,
     resultStatus,
+    resultStatuses,
     industry,
     sourcePlatform,
     scope,
@@ -70,7 +79,7 @@ export async function GET(request: NextRequest) {
   let query = supabase
     .from('applications')
     .select(
-      'id, company_name, role_name, company_group, industry, source_platform, current_stage, result_status, applied_at, deadline_at, last_activity_at, ended_at, created_at',
+      'id, company_name, role_name, company_group, industry, source_platform, current_stage, result_status, applied_at, deadline_at, last_activity_at, ended_at, created_at, updated_at',
       { count: 'exact' }
     )
     .eq('user_id', user.id)
@@ -78,11 +87,21 @@ export async function GET(request: NextRequest) {
   if (q) {
     query = query.ilike('company_name', `%${q}%`)
   }
+  if (companyName) {
+    query = query.ilike('company_name', `%${companyName}%`)
+  }
+  if (roleName) {
+    query = query.ilike('role_name', `%${roleName}%`)
+  }
   if (currentStage) {
     query = query.eq('current_stage', currentStage as ApplicationStage)
+  } else if (currentStages && currentStages.length > 0) {
+    query = query.in('current_stage', currentStages as ApplicationStage[])
   }
   if (resultStatus) {
     query = query.eq('result_status', resultStatus)
+  } else if (resultStatuses && resultStatuses.length > 0) {
+    query = query.in('result_status', resultStatuses)
   }
   if (industry) {
     query = query.eq('industry', industry)
@@ -188,7 +207,7 @@ export async function POST(request: NextRequest) {
   const { data: rows, error: insertError } = await supabase
     .from('applications')
     .insert(insertData as never)
-    .select('id, company_name, role_name, company_group, industry, source_platform, current_stage, result_status, applied_at, deadline_at, last_activity_at, ended_at, created_at')
+    .select('id, company_name, role_name, company_group, industry, source_platform, current_stage, result_status, applied_at, deadline_at, last_activity_at, ended_at, created_at, updated_at')
 
   if (insertError || !rows?.[0]) {
     return NextResponse.json(

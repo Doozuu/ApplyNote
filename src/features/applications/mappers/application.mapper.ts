@@ -6,6 +6,21 @@ import {
 } from '@/constants/application-stage'
 import { getApplicationDday, formatDeadlineDate } from '../utils/get-application-dday'
 import type { ApplicationListItem, ApplicationListItemVm } from '../types'
+import { differenceInCalendarDays, parseISO } from 'date-fns'
+
+function formatUpdatedLabel(updatedAt: string): string {
+  const updatedDate = parseISO(updatedAt)
+  updatedDate.setHours(0, 0, 0, 0)
+
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+
+  const diff = differenceInCalendarDays(today, updatedDate)
+
+  if (diff <= 0) return '오늘'
+  if (diff === 1) return '어제'
+  return `${diff}일 전`
+}
 
 export function mapApplicationToVm(app: ApplicationListItem): ApplicationListItemVm {
   const { label: ddayLabel, cssClass: ddayClass } = getApplicationDday(app.deadlineAt)
@@ -29,5 +44,6 @@ export function mapApplicationToVm(app: ApplicationListItem): ApplicationListIte
     ddayClass,
     lastActivityAt: app.lastActivityAt,
     endedAt: app.endedAt,
+    updatedLabel: formatUpdatedLabel(app.updatedAt),
   }
 }

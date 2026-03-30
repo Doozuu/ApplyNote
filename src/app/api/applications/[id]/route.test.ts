@@ -87,10 +87,9 @@ describe('GET /api/applications/[id]', () => {
   it('returns application detail when found', async () => {
     const supabase = makeSupabaseMock()
     let callCount = 0
-    supabase.from.mockImplementation(() => {
+    supabase.from.mockImplementation((table: string) => {
       callCount++
       if (callCount === 1) {
-        // applications query
         return {
           select: vi.fn().mockReturnValue({
             eq: vi.fn().mockReturnValue({
@@ -101,7 +100,22 @@ describe('GET /api/applications/[id]', () => {
           }),
         }
       }
-      // application_stage_histories query
+      if (table === 'application_stage_histories') {
+        return {
+          select: vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({
+              order: vi.fn().mockResolvedValue({ data: [], error: null }),
+            }),
+          }),
+        }
+      }
+      if (table === 'application_asset_links') {
+        return {
+          select: vi.fn().mockReturnValue({
+            eq: vi.fn().mockResolvedValue({ data: [], error: null }),
+          }),
+        }
+      }
       return {
         select: vi.fn().mockReturnValue({
           eq: vi.fn().mockReturnValue({

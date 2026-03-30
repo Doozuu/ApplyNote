@@ -4,8 +4,16 @@ export async function getApplications(params: ApplicationsFilterParams = {}) {
   const searchParams = new URLSearchParams()
 
   if (params.q) searchParams.set('q', params.q)
+  if (params.companyName) searchParams.set('companyName', params.companyName)
+  if (params.roleName) searchParams.set('roleName', params.roleName)
   if (params.currentStage) searchParams.set('currentStage', params.currentStage)
+  if (params.currentStages?.length) {
+    params.currentStages.forEach((stage) => searchParams.append('currentStages', stage))
+  }
   if (params.resultStatus) searchParams.set('resultStatus', params.resultStatus)
+  if (params.resultStatuses?.length) {
+    params.resultStatuses.forEach((status) => searchParams.append('resultStatuses', status))
+  }
   if (params.industry) searchParams.set('industry', params.industry)
   if (params.sourcePlatform) searchParams.set('sourcePlatform', params.sourcePlatform)
   if (params.scope) searchParams.set('scope', params.scope)

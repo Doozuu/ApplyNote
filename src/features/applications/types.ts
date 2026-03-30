@@ -14,6 +14,7 @@ export interface ApplicationListItem {
   lastActivityAt: string | null
   endedAt: string | null
   createdAt: string
+  updatedAt: string
 }
 
 export interface ApplicationDetail extends ApplicationListItem {
@@ -45,12 +46,17 @@ export interface ApplicationListItemVm {
   ddayClass: string | null
   lastActivityAt: string | null
   endedAt: string | null
+  updatedLabel: string
 }
 
 export interface ApplicationsFilterParams {
   q?: string
+  companyName?: string
+  roleName?: string
   currentStage?: ApplicationStage
+  currentStages?: ApplicationStage[]
   resultStatus?: ResultStatus
+  resultStatuses?: ResultStatus[]
   industry?: string
   sourcePlatform?: SourcePlatform
   scope?: 'all' | 'active' | 'this_week' | 'result_followup' | 'ended'

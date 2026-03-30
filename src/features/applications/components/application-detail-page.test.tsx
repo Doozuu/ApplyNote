@@ -3,11 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { ApplicationDetailPage } from './application-detail-page'
 
-const { mockPush, mockUpdateMutateAsync, mockDeleteMutateAsync, mockToastSuccess } = vi.hoisted(() => ({
-  mockPush: vi.fn(),
+const { mockUpdateMutateAsync, mockCreateScheduleMutateAsync, mockToastSuccess, mockStageMutate } = vi.hoisted(() => ({
   mockUpdateMutateAsync: vi.fn(),
-  mockDeleteMutateAsync: vi.fn(),
+  mockCreateScheduleMutateAsync: vi.fn(),
   mockToastSuccess: vi.fn(),
+  mockStageMutate: vi.fn(),
 }))
 
 vi.mock('next/link', () => ({
@@ -17,9 +17,7 @@ vi.mock('next/link', () => ({
 }))
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({
-    push: mockPush,
-  }),
+  useRouter: () => ({}),
 }))
 
 vi.mock('../hooks/use-application-detail-query', () => ({
@@ -28,7 +26,7 @@ vi.mock('../hooks/use-application-detail-query', () => ({
 
 vi.mock('../hooks/use-update-application-stage-mutation', () => ({
   useUpdateApplicationStageMutation: () => ({
-    mutate: vi.fn(),
+    mutate: mockStageMutate,
   }),
 }))
 
@@ -39,9 +37,9 @@ vi.mock('../hooks/use-update-application-mutation', () => ({
   }),
 }))
 
-vi.mock('../hooks/use-delete-application-mutation', () => ({
-  useDeleteApplicationMutation: () => ({
-    mutateAsync: mockDeleteMutateAsync,
+vi.mock('../hooks/use-create-application-schedule-mutation', () => ({
+  useCreateApplicationScheduleMutation: () => ({
+    mutateAsync: mockCreateScheduleMutateAsync,
     isPending: false,
   }),
 }))
@@ -80,6 +78,30 @@ const mockDetailData = {
     updatedAt: '2026-03-28T10:00:00Z',
   },
   stageHistories: [],
+  linkedAssets: [
+    {
+      id: 'asset-1',
+      title: '이력서_김지원.pdf',
+      type: 'resume',
+      externalUrl: null,
+      fileUrl: 'https://example.com/resume.pdf',
+      linkedAt: '2026-03-20T10:00:00Z',
+      usageType: 'submitted',
+    },
+  ],
+  scheduleEvents: [
+    {
+      id: 'event-1',
+      title: '코딩테스트',
+      type: 'coding_test',
+      startAt: '2026-03-30T10:00:00Z',
+      endAt: '2026-03-30T12:00:00Z',
+      description: '프로그래머스 플랫폼',
+      status: 'scheduled',
+      allDay: false,
+      stage: 'test_or_assignment',
+    },
+  ],
 }
 
 describe('ApplicationDetailPage', () => {
@@ -128,20 +150,81 @@ describe('ApplicationDetailPage', () => {
     })
   })
 
-  it('confirms delete, deletes the application, and redirects to the list page', async () => {
+  it('changes stage from the dropdown and shows a success toast', async () => {
     const user = userEvent.setup()
-    mockDeleteMutateAsync.mockResolvedValue({ success: true })
-    vi.stubGlobal('confirm', vi.fn().mockReturnValue(true))
+    mockStageMutate.mockImplementation((_variables, options) => {
+      options?.onSuccess?.()
+    })
 
     render(<ApplicationDetailPage id="app-1" />)
 
-    await user.click(screen.getByRole('button', { name: '삭제' }))
+    await user.click(screen.getByRole('button', { name: /지원 완료/i }))
+    await user.click(screen.getByRole('button', { name: '1차 면접' }))
 
     await waitFor(() => {
-      expect(globalThis.confirm).toHaveBeenCalledWith('이 지원을 삭제하시겠어요? 삭제된 데이터는 복구할 수 없어요.')
-      expect(mockDeleteMutateAsync).toHaveBeenCalledWith({ id: 'app-1' })
-      expect(mockToastSuccess).toHaveBeenCalledWith('지원이 삭제되었어요')
-      expect(mockPush).toHaveBeenCalledWith('/applications')
+      expect(mockStageMutate).toHaveBeenCalledWith(
+        { id: 'app-1', nextStage: 'first_interview' },
+        expect.objectContaining({
+          onSuccess: expect.any(Function),
+        }),
+      )
+      expect(mockToastSuccess).toHaveBeenCalledWith('단계가 "1차 면접"으로 변경되었어요')
+    })
+  })
+
+  it('renders the prototype-aligned sections and hides removed panels', () => {
+    render(<ApplicationDetailPage id="app-1" />)
+
+    expect(screen.getByRole('button', { name: '알림' })).toBeInTheDocument()
+    expect(screen.getByText('지원 자료')).toBeInTheDocument()
+    expect(screen.getByText('메모')).toBeInTheDocument()
+    expect(screen.getByText('일정 타임라인')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '회고' })).not.toBeInTheDocument()
+    expect(screen.queryByText('단계 이력')).not.toBeInTheDocument()
+    expect(screen.queryByText('상세 정보')).not.toBeInTheDocument()
+    expect(screen.queryByText('빠른 액션')).not.toBeInTheDocument()
+  })
+
+  it('allows editing notes inline and saving them', async () => {
+    const user = userEvent.setup()
+    mockUpdateMutateAsync.mockResolvedValue({ success: true })
+
+    render(<ApplicationDetailPage id="app-1" />)
+
+    const textarea = screen.getByPlaceholderText('이 지원에 관한 메모를 자유롭게 작성하세요. 지원 동기, 준비 상황, 참고 사항 등을 기록해두면 도움이 됩니다.')
+    await user.clear(textarea)
+    await user.type(textarea, '업데이트된 메모')
+    await user.click(screen.getByRole('button', { name: '저장' }))
+
+    await waitFor(() => {
+      expect(mockUpdateMutateAsync).toHaveBeenCalledWith({ id: 'app-1', notes: '업데이트된 메모' })
+      expect(mockToastSuccess).toHaveBeenCalledWith('메모가 저장되었어요')
+    })
+  })
+
+  it('creates a schedule from the add schedule modal', async () => {
+    const user = userEvent.setup()
+    mockCreateScheduleMutateAsync.mockResolvedValue({ success: true })
+
+    render(<ApplicationDetailPage id="app-1" />)
+
+    await user.click(screen.getByRole('button', { name: '+ 일정 추가' }))
+    await user.type(screen.getByLabelText('날짜'), '2026-04-02')
+    await user.type(screen.getByLabelText('시간'), '14:00')
+    await user.type(screen.getByLabelText('장소 / 방식'), '온라인')
+    await user.type(screen.getByLabelText('메모'), '사전 접속 필요')
+    await user.click(screen.getByRole('button', { name: '추가' }))
+
+    await waitFor(() => {
+      expect(mockCreateScheduleMutateAsync).toHaveBeenCalledWith({
+        applicationId: 'app-1',
+        title: '코딩테스트',
+        type: 'coding_test',
+        startAt: new Date('2026-04-02T14:00:00').toISOString(),
+        description: '온라인 · 사전 접속 필요',
+        stage: 'applied',
+      })
+      expect(mockToastSuccess).toHaveBeenCalledWith('일정이 추가되었어요')
     })
   })
 })
