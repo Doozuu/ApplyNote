@@ -76,3 +76,7 @@ export interface CreateApplicationInput {
   deadlineAt?: string | null
   notes?: string | null
 }
+
+export interface UpdateApplicationInput extends Partial<CreateApplicationInput> {
+  id: string
+}

@@ -1,10 +1,14 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { useApplicationDetailQuery } from '../hooks/use-application-detail-query'
 import { useUpdateApplicationStageMutation } from '../hooks/use-update-application-stage-mutation'
+import { useDeleteApplicationMutation } from '../hooks/use-delete-application-mutation'
 import { StageChangeDropdown } from './stage-change-dropdown'
+import { EditApplicationDialog } from './edit-application-dialog'
 import {
   STAGE_LABELS,
   STAGE_BADGE_CLASSES,
@@ -24,12 +28,15 @@ interface Props {
 }
 
 export function ApplicationDetailPage({ id }: Props) {
+  const router = useRouter()
   const { data, isLoading, isError } = useApplicationDetailQuery(id)
   const { mutate: changeStage } = useUpdateApplicationStageMutation()
+  const { mutateAsync: deleteApplication, isPending: isDeletePending } = useDeleteApplicationMutation()
   const [stageDropdown, setStageDropdown] = useState<{
     currentStage: ApplicationStage
     anchorRect: DOMRect
   } | null>(null)
+  const [isEditOpen, setIsEditOpen] = useState(false)
 
   if (isLoading) {
     return (
@@ -95,6 +102,16 @@ export function ApplicationDetailPage({ id }: Props) {
           </span>
         </nav>
         <div className="ml-auto flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setIsEditOpen(true)}
+            className="flex h-8 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3.5 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-text-primary)]"
+          >
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+              <path d="M9 2l2 2L4 11H2V9L9 2z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/>
+            </svg>
+            편집
+          </button>
           <button
             type="button"
             onClick={(e) => {
@@ -346,6 +363,24 @@ export function ApplicationDetailPage({ id }: Props) {
                   </svg>
                   단계 변경
                 </button>
+                <button
+                  type="button"
+                  disabled={isDeletePending}
+                  onClick={async () => {
+                    const confirmed = window.confirm('이 지원을 삭제하시겠어요? 삭제된 데이터는 복구할 수 없어요.')
+                    if (!confirmed) return
+
+                    await deleteApplication({ id })
+                    toast.success('지원이 삭제되었어요')
+                    router.push('/applications')
+                  }}
+                  className="flex h-[38px] w-full items-center justify-center gap-1.5 rounded-[var(--radius)] border border-[var(--color-border)] bg-white text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-destructive)] hover:bg-[var(--color-destructive-soft)] hover:text-[var(--color-destructive)] disabled:cursor-not-allowed disabled:opacity-70"
+                >
+                  <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+                    <path d="M2.5 3.5h8M5 1.75h3M4 5.25v4.5M6.5 5.25v4.5M9 5.25v4.5M3.5 3.5l.4 6.13A1 1 0 004.9 10.6h3.2a1 1 0 001-.97l.4-6.13" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                  삭제
+                </button>
               </div>
             </section>
           </div>
@@ -364,6 +399,12 @@ export function ApplicationDetailPage({ id }: Props) {
           onClose={() => setStageDropdown(null)}
         />
       )}
+
+      <EditApplicationDialog
+        open={isEditOpen}
+        application={application}
+        onClose={() => setIsEditOpen(false)}
+      />
     </div>
   )
 }

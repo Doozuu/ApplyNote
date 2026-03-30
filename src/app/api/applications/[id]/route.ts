@@ -180,16 +180,24 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
 
   const { id } = await context.params
 
-  const { error } = await supabase
+  const { data: rows, error } = await supabase
     .from('applications')
     .delete()
     .eq('id', id)
     .eq('user_id', user.id)
+    .select('id')
 
   if (error) {
     return NextResponse.json(
       { success: false, error: { code: 'INTERNAL_ERROR', message: error.message } },
       { status: 500 }
+    )
+  }
+
+  if (!rows || rows.length === 0) {
+    return NextResponse.json(
+      { success: false, error: { code: 'NOT_FOUND', message: '지원 항목을 찾을 수 없습니다.' } },
+      { status: 404 }
     )
   }
 
