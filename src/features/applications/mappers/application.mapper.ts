@@ -1,0 +1,33 @@
+import {
+  STAGE_LABELS,
+  STAGE_BADGE_CLASSES,
+  RESULT_STATUS_LABELS,
+  RESULT_STATUS_CLASSES,
+} from '@/constants/application-stage'
+import { getApplicationDday, formatDeadlineDate } from '../utils/get-application-dday'
+import type { ApplicationListItem, ApplicationListItemVm } from '../types'
+
+export function mapApplicationToVm(app: ApplicationListItem): ApplicationListItemVm {
+  const { label: ddayLabel, cssClass: ddayClass } = getApplicationDday(app.deadlineAt)
+  const deadlineLabel = formatDeadlineDate(app.deadlineAt)
+  const companyInitial = app.companyName.charAt(0).toUpperCase()
+
+  return {
+    id: app.id,
+    companyName: app.companyName,
+    roleName: app.roleName,
+    companyInitial,
+    currentStage: app.currentStage,
+    stageLabel: STAGE_LABELS[app.currentStage],
+    stageBadgeClass: STAGE_BADGE_CLASSES[app.currentStage],
+    resultStatus: app.resultStatus,
+    resultLabel: RESULT_STATUS_LABELS[app.resultStatus],
+    resultBadgeClass: RESULT_STATUS_CLASSES[app.resultStatus],
+    deadlineAt: app.deadlineAt,
+    deadlineLabel,
+    ddayLabel,
+    ddayClass,
+    lastActivityAt: app.lastActivityAt,
+    endedAt: app.endedAt,
+  }
+}

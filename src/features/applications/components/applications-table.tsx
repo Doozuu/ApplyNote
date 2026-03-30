@@ -1,0 +1,130 @@
+'use client'
+
+import Link from 'next/link'
+import type { ApplicationListItemVm } from '../types'
+
+interface Props {
+  items: ApplicationListItemVm[]
+  onStageClick?: (id: string, currentStage: import('@/constants/application-stage').ApplicationStage, e: React.MouseEvent) => void
+}
+
+export function ApplicationsTable({ items, onStageClick }: Props) {
+  if (items.length === 0) {
+    return (
+      <div className="flex flex-1 items-center justify-center py-16">
+        <div className="text-center">
+          <div className="mx-auto mb-4 flex h-13 w-13 items-center justify-center rounded-[var(--radius-lg)] bg-[var(--color-surface-alt)] text-[var(--color-text-tertiary)]">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </div>
+          <p className="text-[16px] font-semibold text-[var(--color-text-primary)]">지원 내역이 없어요</p>
+          <p className="mt-1.5 text-[13.5px] text-[var(--color-text-secondary)]">새 지원을 추가하거나 필터를 변경해보세요</p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="overflow-auto">
+      <table className="w-full border-collapse">
+        <thead>
+          <tr>
+            <th className="sticky top-0 z-10 h-9 bg-[var(--color-surface)] px-3.5 text-left text-[11.5px] font-semibold uppercase tracking-[0.3px] text-[var(--color-text-tertiary)] border-b border-[var(--color-border-subtle)] pl-4">
+              회사 / 직무
+            </th>
+            <th className="sticky top-0 z-10 h-9 bg-[var(--color-surface)] px-3.5 text-left text-[11.5px] font-semibold uppercase tracking-[0.3px] text-[var(--color-text-tertiary)] border-b border-[var(--color-border-subtle)]">
+              전형 단계
+            </th>
+            <th className="sticky top-0 z-10 h-9 bg-[var(--color-surface)] px-3.5 text-left text-[11.5px] font-semibold uppercase tracking-[0.3px] text-[var(--color-text-tertiary)] border-b border-[var(--color-border-subtle)]">
+              결과
+            </th>
+            <th className="sticky top-0 z-10 h-9 bg-[var(--color-surface)] px-3.5 text-left text-[11.5px] font-semibold uppercase tracking-[0.3px] text-[var(--color-text-tertiary)] border-b border-[var(--color-border-subtle)]">
+              마감일
+            </th>
+            <th className="sticky top-0 z-10 h-9 bg-[var(--color-surface)] px-3.5 text-left text-[11.5px] font-semibold uppercase tracking-[0.3px] text-[var(--color-text-tertiary)] border-b border-[var(--color-border-subtle)] w-[60px]">
+              &nbsp;
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((item) => (
+            <tr
+              key={item.id}
+              className="group cursor-pointer border-b border-[var(--color-border-subtle)] transition-colors hover:bg-[#FAFBFC] last:border-b-0"
+            >
+              {/* Company + Role */}
+              <td className="h-[52px] px-3.5 pl-4 align-middle">
+                <Link href={`/applications/${item.id}`} className="flex items-center gap-2.5 no-underline">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] border border-[var(--color-border-subtle)] bg-[var(--color-surface-alt)] text-[11px] font-bold text-[var(--color-text-secondary)]">
+                    {item.companyInitial}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[13.5px] font-semibold text-[var(--color-text-primary)]">{item.companyName}</p>
+                    <p className="text-[12px] text-[var(--color-text-secondary)]">{item.roleName}</p>
+                  </div>
+                </Link>
+              </td>
+
+              {/* Stage badge — inline editable */}
+              <td className="h-[52px] px-3.5 align-middle">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    onStageClick?.(item.id, item.currentStage, e)
+                  }}
+                  className={`inline-flex cursor-pointer items-center gap-1 rounded-[6px] px-2.5 py-1 text-[12px] font-semibold transition-all hover:brightness-95 ${item.stageBadgeClass}`}
+                >
+                  {item.stageLabel}
+                  <svg width="8" height="8" viewBox="0 0 8 8" fill="none" className="opacity-50">
+                    <path d="M1 2.5L4 5.5L7 2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                </button>
+              </td>
+
+              {/* Result badge */}
+              <td className="h-[52px] px-3.5 align-middle">
+                <span className={`inline-flex items-center rounded-[6px] px-2 py-0.5 text-[12px] font-medium ${item.resultBadgeClass}`}>
+                  {item.resultLabel}
+                </span>
+              </td>
+
+              {/* Deadline + D-day */}
+              <td className="h-[52px] px-3.5 align-middle">
+                {item.deadlineAt ? (
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[13px] text-[var(--color-text-secondary)]">{item.deadlineLabel}</span>
+                    {item.ddayLabel && (
+                      <span className={`rounded-[4px] px-1.5 py-0.5 text-[11.5px] font-semibold ${item.ddayClass}`}>
+                        {item.ddayLabel}
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <span className="text-[12px] text-[var(--color-text-tertiary)]">—</span>
+                )}
+              </td>
+
+              {/* Row actions */}
+              <td className="h-[52px] px-3.5 align-middle">
+                <div className="hidden items-center justify-end gap-1 group-hover:flex">
+                  <Link
+                    href={`/applications/${item.id}`}
+                    className="flex h-7 w-7 items-center justify-center rounded-[6px] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-surface-alt)] hover:text-[var(--color-text-primary)]"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                      <path d="M7 2H2.5A1.5 1.5 0 001 3.5v8A1.5 1.5 0 002.5 13h8A1.5 1.5 0 0012 11.5V7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+                      <path d="M8.5 1.5H12.5V5.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+                      <path d="M7 7L12.5 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                  </Link>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}

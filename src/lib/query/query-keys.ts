@@ -1,0 +1,23 @@
+import type { ApplicationsFilterParams } from '@/features/applications/types'
+
+export const queryKeys = {
+  applications: {
+    all: ['applications'] as const,
+    list: (params: ApplicationsFilterParams) => ['applications', 'list', params] as const,
+    detail: (id: string) => ['applications', 'detail', id] as const,
+  },
+  dashboard: {
+    overview: ['dashboard', 'overview'] as const,
+    today: ['dashboard', 'today'] as const,
+    updates: (limit?: number) => ['dashboard', 'updates', limit] as const,
+  },
+  activities: (params?: { page?: number; pageSize?: number; type?: string }) =>
+    ['activities', params] as const,
+  analytics: {
+    overview: ['analytics', 'overview'] as const,
+    stages: ['analytics', 'stages'] as const,
+    monthlyTrend: ['analytics', 'monthly-trend'] as const,
+  },
+  notifications: (params?: { unreadOnly?: boolean; page?: number }) =>
+    ['notifications', params] as const,
+}
