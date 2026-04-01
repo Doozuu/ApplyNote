@@ -11,6 +11,9 @@ export const queryKeys = {
     today: ['dashboard', 'today'] as const,
     updates: (limit?: number) => ['dashboard', 'updates', limit] as const,
   },
+  events: {
+    list: (params?: { from?: string; to?: string }) => ['events', 'list', params] as const,
+  },
   activities: (params?: { page?: number; pageSize?: number; type?: string }) =>
     ['activities', params] as const,
   analytics: {
@@ -20,4 +23,10 @@ export const queryKeys = {
   },
   notifications: (params?: { unreadOnly?: boolean; page?: number }) =>
     ['notifications', params] as const,
+  assets: {
+    all: ['assets'] as const,
+    list: (params?: { type?: string; q?: string; sortBy?: string; order?: string }) =>
+      ['assets', 'list', params] as const,
+    detail: (id: string) => ['assets', 'detail', id] as const,
+  },
 }
