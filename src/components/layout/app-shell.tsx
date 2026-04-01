@@ -25,7 +25,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
         userName={profileName}
         userEmail={profileEmail}
       />
-      <main className="flex flex-1 flex-col overflow-hidden">
+      <main className="flex min-w-0 flex-1 flex-col overflow-auto">
         {children}
       </main>
     </div>
