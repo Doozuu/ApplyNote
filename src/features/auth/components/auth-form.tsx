@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Mail, X } from 'lucide-react'
@@ -12,10 +13,12 @@ type State = 'idle' | 'sent'
 const RESEND_COOLDOWN = 60 // seconds
 
 export function AuthForm() {
+  const router = useRouter()
   const [state, setState] = useState<State>('idle')
   const [sentEmail, setSentEmail] = useState('')
   const [serverError, setServerError] = useState<string | null>(null)
   const [cooldown, setCooldown] = useState(0)
+  const [supabase] = useState(() => createClient())
 
   const {
     register,
@@ -29,17 +32,100 @@ export function AuthForm() {
 
   const emailValue = watch('email')
 
+  useEffect(() => {
+    let isMounted = true
+
+    const redirectIfAuthenticated = async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+
+      if (isMounted && user) {
+        router.replace('/dashboard')
+      }
+    }
+
+    void redirectIfAuthenticated()
+
+    return () => {
+      isMounted = false
+    }
+  }, [router, supabase])
+
+  useEffect(() => {
+    if (state !== 'sent') {
+      return
+    }
+
+    let isCancelled = false
+
+    const checkAuthenticated = async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+
+      if (!isCancelled && user) {
+        router.replace('/dashboard')
+      }
+    }
+
+    void checkAuthenticated()
+
+    const interval = window.setInterval(() => {
+      void checkAuthenticated()
+    }, 2000)
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void checkAuthenticated()
+      }
+    }
+
+    window.addEventListener('focus', handleVisibilityChange)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    return () => {
+      isCancelled = true
+      window.clearInterval(interval)
+      window.removeEventListener('focus', handleVisibilityChange)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [router, state, supabase])
+
+  const redirectIfSameEmailSession = async (email: string) => {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+
+    if (user?.email?.toLowerCase() === email.toLowerCase()) {
+      router.replace('/dashboard')
+      return true
+    }
+
+    return false
+  }
+
   const onSubmitMagicLink = async (data: MagicLinkInput) => {
     setServerError(null)
+
+    if (await redirectIfSameEmailSession(data.email)) {
+      return
+    }
+
     const res = await fetch('/api/auth/magic-link', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: data.email }),
     })
+    const json = await res.json().catch(() => ({}))
 
     if (!res.ok) {
-      const json = await res.json()
       setServerError(json.error ?? '요청에 실패했습니다. 다시 시도해주세요.')
+      return
+    }
+
+    if (json.alreadyAuthenticated) {
+      router.replace('/dashboard')
       return
     }
 
@@ -95,7 +181,7 @@ export function AuthForm() {
         {/* 본문 */}
         <p className="mt-2 text-[var(--font-size-lg)] leading-relaxed text-[var(--color-text-secondary)]">
           <span className="font-semibold text-[var(--color-text-primary)]">{sentEmail}</span>으로<br />
-          로그인 링크를 보냈어요.
+          가입 여부와 관계없이 사용할 수 있는 로그인 링크를 보냈어요.
         </p>
 
         {/* 힌트 */}

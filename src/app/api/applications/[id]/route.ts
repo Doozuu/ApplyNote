@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createApplicationSchema } from '@/features/applications/schemas/application-form-schema'
-import { ENDED_STAGES } from '@/constants/application-stage'
-import type { ApplicationStage } from '@/constants/application-stage'
+import { isEndedApplication } from '@/constants/application-stage'
+import type { ApplicationStage, ResultStatus } from '@/constants/application-stage'
 
 type RouteContext = { params: Promise<{ id: string }> }
 
@@ -30,6 +30,34 @@ function mapDetailRow(row: Record<string, unknown>) {
     notes: row.notes,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+  }
+}
+
+function mapLinkedAssetRow(row: Record<string, unknown>) {
+  const asset = (row.assets ?? {}) as Record<string, unknown>
+
+  return {
+    id: asset.id,
+    title: asset.title,
+    type: asset.type,
+    externalUrl: asset.external_url,
+    fileUrl: asset.file_url,
+    linkedAt: row.created_at,
+    usageType: row.usage_type,
+  }
+}
+
+function mapScheduleEventRow(row: Record<string, unknown>) {
+  return {
+    id: row.id,
+    title: row.title,
+    type: row.type,
+    startAt: row.start_at,
+    endAt: row.end_at,
+    description: row.description,
+    status: row.status,
+    allDay: row.all_day,
+    stage: row.stage,
   }
 }
 
@@ -74,11 +102,24 @@ export async function GET(request: NextRequest, context: RouteContext) {
     changedAt: h.changed_at,
   }))
 
+  const { data: assetLinks } = await supabase
+    .from('application_asset_links')
+    .select('id, usage_type, created_at, assets(id, title, type, external_url, file_url)')
+    .eq('application_id', id)
+
+  const { data: scheduleEvents } = await supabase
+    .from('schedule_events')
+    .select('id, title, type, start_at, end_at, description, status, all_day, stage')
+    .eq('application_id', id)
+    .order('start_at', { ascending: true })
+
   return NextResponse.json({
     success: true,
     data: {
       application: mapDetailRow(data as Record<string, unknown>),
       stageHistories,
+      linkedAssets: (assetLinks ?? []).map((link) => mapLinkedAssetRow(link as Record<string, unknown>)),
+      scheduleEvents: (scheduleEvents ?? []).map((event) => mapScheduleEventRow(event as Record<string, unknown>)),
     },
   })
 }
@@ -115,6 +156,21 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   }
 
   const input = parsed.data
+
+  const { data: existingApplication, error: existingError } = await supabase
+    .from('applications')
+    .select('current_stage, result_status')
+    .eq('id', id)
+    .eq('user_id', user.id)
+    .single()
+
+  if (existingError || !existingApplication) {
+    return NextResponse.json(
+      { success: false, error: { code: 'NOT_FOUND', message: '지원 항목을 찾을 수 없습니다.' } },
+      { status: 404 }
+    )
+  }
+
   const updates: Record<string, unknown> = { updated_at: new Date().toISOString() }
 
   if (input.companyName !== undefined) updates.company_name = input.companyName
@@ -130,15 +186,16 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   if (input.deadlineAt !== undefined) updates.deadline_at = input.deadlineAt
   if (input.notes !== undefined) updates.notes = input.notes
 
+  if (input.resultStatus !== undefined) updates.result_status = input.resultStatus
+
+  const nextStage = (input.currentStage ?? existingApplication.current_stage) as ApplicationStage
+  const nextResultStatus = (input.resultStatus ?? existingApplication.result_status) as ResultStatus
+
   if (input.currentStage !== undefined) {
     updates.current_stage = input.currentStage
-    if (ENDED_STAGES.includes(input.currentStage as ApplicationStage)) {
-      updates.ended_at = new Date().toISOString()
-    } else {
-      updates.ended_at = null
-    }
   }
-  if (input.resultStatus !== undefined) updates.result_status = input.resultStatus
+
+  updates.ended_at = isEndedApplication(nextStage, nextResultStatus) ? new Date().toISOString() : null
 
   const { data: rows, error: updateError } = await supabase
     .from('applications')
@@ -180,16 +237,24 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
 
   const { id } = await context.params
 
-  const { error } = await supabase
+  const { data: rows, error } = await supabase
     .from('applications')
     .delete()
     .eq('id', id)
     .eq('user_id', user.id)
+    .select('id')
 
   if (error) {
     return NextResponse.json(
       { success: false, error: { code: 'INTERNAL_ERROR', message: error.message } },
       { status: 500 }
+    )
+  }
+
+  if (!rows || rows.length === 0) {
+    return NextResponse.json(
+      { success: false, error: { code: 'NOT_FOUND', message: '지원 항목을 찾을 수 없습니다.' } },
+      { status: 404 }
     )
   }
 

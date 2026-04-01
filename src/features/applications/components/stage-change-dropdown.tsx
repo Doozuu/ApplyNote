@@ -1,28 +1,34 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { STAGE_LABELS, STAGE_BADGE_CLASSES, APPLICATION_STAGES } from '@/constants/application-stage'
+import { STAGE_LABELS, STAGE_BADGE_CLASSES, SELECTABLE_APPLICATION_STAGES } from '@/constants/application-stage'
 import type { ApplicationStage } from '@/constants/application-stage'
 
 interface Props {
   currentStage: ApplicationStage
   anchorRect: DOMRect
+  anchorEl: HTMLElement
   onSelect: (stage: ApplicationStage) => void
   onClose: () => void
 }
 
-export function StageChangeDropdown({ currentStage, anchorRect, onSelect, onClose }: Props) {
+export function StageChangeDropdown({ currentStage, anchorRect, anchorEl, onSelect, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
+      const target = e.target as Node
+      if (anchorEl.contains(target)) {
+        return
+      }
+
+      if (ref.current && !ref.current.contains(target)) {
         onClose()
       }
     }
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
-  }, [onClose])
+  }, [anchorEl, onClose])
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -41,7 +47,7 @@ export function StageChangeDropdown({ currentStage, anchorRect, onSelect, onClos
       className="fixed z-[200] min-w-[160px] rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-white p-1 shadow-[0_8px_32px_rgba(0,0,0,0.12),0_2px_8px_rgba(0,0,0,0.06)]"
       style={{ top, left }}
     >
-      {APPLICATION_STAGES.map((stage) => (
+      {SELECTABLE_APPLICATION_STAGES.map((stage) => (
         <button
           key={stage}
           type="button"

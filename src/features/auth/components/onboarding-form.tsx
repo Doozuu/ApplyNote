@@ -47,7 +47,10 @@ export function OnboardingForm() {
     await fetch('/api/profile', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ targetRoles: roles, targetIndustries: industries }),
+      body: JSON.stringify({
+        targetRoles: roles,
+        targetIndustries: industries,
+      }),
     })
     router.push('/dashboard')
   }

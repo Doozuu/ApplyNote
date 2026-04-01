@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
-import { APPLICATION_STAGES, ENDED_STAGES } from '@/constants/application-stage'
-import type { ApplicationStage } from '@/constants/application-stage'
+import { APPLICATION_STAGES, isEndedApplication } from '@/constants/application-stage'
+import type { ApplicationStage, ResultStatus } from '@/constants/application-stage'
 
 type RouteContext = { params: Promise<{ id: string }> }
 
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
   // Fetch current application
   const { data: app, error: fetchError } = await supabase
     .from('applications')
-    .select('id, current_stage, user_id')
+    .select('id, current_stage, result_status, user_id')
     .eq('id', id)
     .eq('user_id', user.id)
     .single()
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
   const previousStage = app.current_stage as ApplicationStage
   const now = new Date().toISOString()
-  const isEnded = ENDED_STAGES.includes(nextStage as ApplicationStage)
+  const isEnded = isEndedApplication(nextStage as ApplicationStage, app.result_status as ResultStatus)
 
   // Update application
   const { error: updateError } = await supabase

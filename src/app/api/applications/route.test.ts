@@ -72,6 +72,7 @@ describe('GET /api/applications', () => {
         applied_at: null,
         company_group: null,
         created_at: '2026-03-28T10:00:00Z',
+        updated_at: '2026-03-29T10:00:00Z',
       },
     ]
 
@@ -97,6 +98,59 @@ describe('GET /api/applications', () => {
     expect(body.meta).toBeDefined()
     expect(body.meta.page).toBe(1)
     expect(body.meta.pageSize).toBe(20)
+    expect(body.data[0].updatedAt).toBe('2026-03-29T10:00:00Z')
+  })
+
+  it('applies companyName, roleName, and multi stage/result filters', async () => {
+    const order = vi.fn().mockReturnThis()
+    const range = vi.fn().mockResolvedValue({ data: [], error: null, count: 0 })
+
+    const supabase = makeSupabaseMock()
+    supabase.from.mockReturnValue({
+      select: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          ilike: vi.fn().mockImplementation((column: string, value: string) => {
+            if (column === 'company_name') {
+              expect(value).toBe('%카카오%')
+              return {
+                ilike: vi.fn().mockImplementation((roleColumn: string, roleValue: string) => {
+                  expect(roleColumn).toBe('role_name')
+                  expect(roleValue).toBe('%백엔드%')
+                  return {
+                    in: vi.fn().mockImplementation((inColumn: string, inValues: string[]) => {
+                      if (inColumn === 'current_stage') {
+                        expect(inValues).toEqual(['applied', 'first_interview'])
+                        return {
+                          in: vi.fn().mockImplementation((resultColumn: string, resultValues: string[]) => {
+                            expect(resultColumn).toBe('result_status')
+                            expect(resultValues).toEqual(['pending', 'failed'])
+                            return { order, range }
+                          }),
+                        }
+                      }
+                      return { order, range }
+                    }),
+                  }
+                }),
+              }
+            }
+            return { order, range }
+          }),
+        }),
+      }),
+    })
+
+    vi.mocked(createClient).mockResolvedValue(supabase as never)
+
+    const req = new NextRequest(
+      'http://localhost:3000/api/applications?companyName=%EC%B9%B4%EC%B9%B4%EC%98%A4&roleName=%EB%B0%B1%EC%97%94%EB%93%9C&currentStages=applied&currentStages=first_interview&resultStatuses=pending&resultStatuses=failed'
+    )
+
+    const res = await GET(req)
+    const body = await res.json()
+
+    expect(res.status).toBe(200)
+    expect(body.success).toBe(true)
   })
 })
 
@@ -172,6 +226,7 @@ describe('POST /api/applications', () => {
       applied_at: null,
       company_group: null,
       created_at: '2026-03-30T10:00:00Z',
+      updated_at: '2026-03-30T10:00:00Z',
     }
 
     const insertMock = vi.fn().mockResolvedValue({ data: [newApp], error: null })
@@ -190,7 +245,12 @@ describe('POST /api/applications', () => {
     const req = new NextRequest('http://localhost:3000/api/applications', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ companyName: '네이버', roleName: 'Frontend Engineer' }),
+      body: JSON.stringify({
+        companyName: '네이버',
+        roleName: 'Frontend Engineer',
+        sourcePlatform: 'wanted',
+        currentStage: 'applied',
+      }),
     })
     const res = await POST(req)
     const body = await res.json()

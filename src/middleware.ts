@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
-const PUBLIC_PATHS = ['/login', '/']
+const PUBLIC_PATHS = ['/login', '/', '/landing-capture']
 const AUTH_PATHS = ['/login']
 
 export async function middleware(request: NextRequest) {
@@ -28,7 +28,7 @@ export async function middleware(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser()
 
-  const isPublic = PUBLIC_PATHS.some((p) => pathname === p) || pathname.startsWith('/legal')
+  const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`)) || pathname.startsWith('/legal')
   const isAuthPath = AUTH_PATHS.some((p) => pathname.startsWith(p))
 
   // 로그인된 유저가 auth 페이지 접근 시 → dashboard로

@@ -15,15 +15,13 @@ beforeEach(() => {
 describe('POST /api/auth/logout', () => {
   it('로그아웃 성공 시 200 반환', async () => {
     mockSignOut.mockResolvedValue({ error: null })
-    const req = new Request('http://localhost/api/auth/logout', { method: 'POST' })
-    const res = await POST(req)
+    const res = await POST()
     expect(res.status).toBe(200)
   })
 
   it('Supabase 오류 시에도 200 반환', async () => {
     mockSignOut.mockResolvedValue({ error: { message: 'error' } })
-    const req = new Request('http://localhost/api/auth/logout', { method: 'POST' })
-    const res = await POST(req)
+    const res = await POST()
     expect(res.status).toBe(200)
   })
 })

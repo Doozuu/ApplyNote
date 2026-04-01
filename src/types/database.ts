@@ -660,13 +660,13 @@ export type Database = {
       application_stage_overview_view: {
         Row: {
           applied_count: number | null
+          aptitude_test_count: number | null
           document_pass_count: number | null
           interview_count: number | null
           offer_count: number | null
           rejected_count: number | null
           test_or_assignment_count: number | null
           user_id: string | null
-          withdrawn_count: number | null
         }
         Relationships: [
           {
@@ -725,17 +725,16 @@ export type Database = {
         | "asset_created"
         | "asset_linked"
       application_stage:
-        | "interested"
         | "planned"
         | "applied"
         | "document_pass"
+        | "aptitude_test"
         | "test_or_assignment"
         | "first_interview"
         | "second_interview"
         | "final_interview"
         | "offer"
         | "rejected"
-        | "withdrawn"
       asset_link_usage_type: "submitted" | "reference" | "draft" | "prep"
       asset_type:
         | "resume"
@@ -910,17 +909,16 @@ export const Constants = {
         "asset_linked",
       ],
       application_stage: [
-        "interested",
         "planned",
         "applied",
         "document_pass",
+        "aptitude_test",
         "test_or_assignment",
         "first_interview",
         "second_interview",
         "final_interview",
         "offer",
         "rejected",
-        "withdrawn",
       ],
       asset_link_usage_type: ["submitted", "reference", "draft", "prep"],
       asset_type: [

@@ -1,4 +1,4 @@
-import { STAGE_BADGE_CLASSES, STAGE_LABELS } from '@/constants/application-stage'
+import { getStageDisplay } from '@/constants/application-stage'
 import type { ApplicationStage } from '@/constants/application-stage'
 
 interface Props {
@@ -7,11 +7,13 @@ interface Props {
 }
 
 export function ApplicationStageBadge({ stage, className = '' }: Props) {
+  const stageDisplay = getStageDisplay(stage)
+
   return (
     <span
-      className={`inline-flex items-center rounded-[6px] px-2.5 py-1 text-[12px] font-semibold ${STAGE_BADGE_CLASSES[stage]} ${className}`}
+      className={`inline-flex items-center rounded-[6px] px-2.5 py-1 text-[12px] font-semibold ${stageDisplay.badgeClass} ${className}`}
     >
-      {STAGE_LABELS[stage]}
+      {stageDisplay.label}
     </span>
   )
 }

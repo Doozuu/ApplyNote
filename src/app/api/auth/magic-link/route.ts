@@ -15,6 +15,14 @@ export async function POST(request: Request) {
   }
 
   const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (user?.email?.toLowerCase() === parsed.data.email.toLowerCase()) {
+    return NextResponse.json({ success: true, alreadyAuthenticated: true }, { status: 200 })
+  }
+
   const { error } = await supabase.auth.signInWithOtp({
     email: parsed.data.email,
     options: { emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'}/api/auth/callback` },
