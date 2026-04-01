@@ -19,6 +19,7 @@ interface Props {
   initialPostingUrlDraft?: string
   initialParsedPosting?: ParsedPostingResponse | null
   initialSelectedAssetIds?: string[]
+  redirectPath?: string
 }
 
 export function CreateApplicationDialog({
@@ -28,6 +29,7 @@ export function CreateApplicationDialog({
   initialPostingUrlDraft = '',
   initialParsedPosting = null,
   initialSelectedAssetIds = [],
+  redirectPath = '/applications',
 }: Props) {
   const router = useRouter()
   const { mutateAsync, isPending } = useCreateApplicationMutation()
@@ -94,7 +96,7 @@ export function CreateApplicationDialog({
       }
       toast.success('지원이 저장되었어요')
       handleClose()
-      router.push('/applications')
+      router.push(redirectPath)
       router.refresh()
     } catch (e) {
       setError(e instanceof Error ? e.message : '저장에 실패했습니다.')

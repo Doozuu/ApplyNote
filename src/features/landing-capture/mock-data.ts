@@ -1,5 +1,6 @@
 import type { AssetDetailResponse, AssetListItem } from '@/features/materials/types'
 import type { ApplicationListItem } from '@/features/applications/types'
+import type { ApplicationDetailResponse } from '@/features/applications/api/get-application-detail'
 
 export const applications: ApplicationListItem[] = [
   {
@@ -150,6 +151,67 @@ export const notificationsResponse = {
     pageSize: 5,
     total: 1,
   },
+}
+
+export const applicationDetailResponse: ApplicationDetailResponse = {
+  application: {
+    id: 'app-1',
+    companyName: '카카오',
+    roleName: '프론트엔드 개발자',
+    companyGroup: 'large_enterprise',
+    industry: '플랫폼 / 인터넷 서비스',
+    sourcePlatform: 'wanted',
+    currentStage: 'first_interview',
+    resultStatus: 'pending',
+    appliedAt: '2026-03-20',
+    deadlineAt: '2026-04-05',
+    lastActivityAt: '2026-03-30T10:00:00+09:00',
+    endedAt: null,
+    createdAt: '2026-03-20T10:00:00+09:00',
+    updatedAt: '2026-03-31T09:00:00+09:00',
+    postingUrl: 'https://careers.kakao.com/jobs/P-12345',
+    postingTitle: 'Frontend Engineer',
+    postingSummary: '사용자 경험을 개선하는 프론트엔드 개발자를 찾습니다.',
+    location: '성남',
+    salaryInfo: null,
+    resultAnnouncedAt: null,
+    employmentType: '정규직',
+    notes: '기술 면접 준비 필요',
+  },
+  stageHistories: [],
+  linkedAssets: [
+    {
+      id: 'asset-1',
+      title: 'Frontend Resume v3',
+      type: 'resume',
+      externalUrl: null,
+      fileUrl: 'https://example.com/resume.pdf',
+      linkedAt: '2026-03-20T10:00:00+09:00',
+      usageType: 'submitted',
+    },
+    {
+      id: 'asset-2',
+      title: '카카오 프론트엔드 자기소개서',
+      type: 'cover_letter',
+      externalUrl: null,
+      fileUrl: null,
+      linkedAt: '2026-03-21T10:00:00+09:00',
+      usageType: 'submitted',
+    },
+  ],
+  scheduleEvents: [
+    {
+      id: 'event-1',
+      title: '1차 면접',
+      type: 'interview',
+      startAt: '2026-04-01T14:00:00+09:00',
+      endAt: '2026-04-01T15:00:00+09:00',
+      description: 'Zoom 링크 확인',
+      status: 'scheduled',
+      allDay: false,
+      stage: 'first_interview',
+    },
+  ],
 }
 
 export const dashboardOverviewResponse = {

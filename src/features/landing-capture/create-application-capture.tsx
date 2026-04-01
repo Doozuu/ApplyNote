@@ -8,6 +8,7 @@ interface CreateApplicationCaptureProps {
   initialPostingUrlDraft?: string
   initialParsedPosting?: ParsedPostingResponse | null
   initialSelectedAssetIds?: string[]
+  redirectPath?: string
 }
 
 export function CreateApplicationCapture({
@@ -15,6 +16,7 @@ export function CreateApplicationCapture({
   initialPostingUrlDraft = '',
   initialParsedPosting = null,
   initialSelectedAssetIds = [],
+  redirectPath = '/landing-capture/applications',
 }: CreateApplicationCaptureProps) {
   return (
     <CreateApplicationDialog
@@ -24,6 +26,7 @@ export function CreateApplicationCapture({
       initialPostingUrlDraft={initialPostingUrlDraft}
       initialParsedPosting={initialParsedPosting}
       initialSelectedAssetIds={initialSelectedAssetIds}
+      redirectPath={redirectPath}
     />
   )
 }

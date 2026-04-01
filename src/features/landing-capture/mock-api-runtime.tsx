@@ -1,6 +1,6 @@
 'use client'
 
-import { applications, assetDetails, assets, dashboardOverviewResponse, dashboardTodayResponse, dashboardUpdatesResponse, eventsResponse, notificationsResponse } from './mock-data'
+import { applicationDetailResponse, applications, assetDetails, assets, dashboardOverviewResponse, dashboardTodayResponse, dashboardUpdatesResponse, eventsResponse, notificationsResponse } from './mock-data'
 
 declare global {
   interface Window {
@@ -32,6 +32,18 @@ export function MockApiRuntime({ children }: { children: React.ReactNode }) {
       }
 
       if (url.pathname === '/api/applications') {
+        if ((init?.method ?? 'GET').toUpperCase() === 'POST') {
+          return buildJsonResponse({
+            success: true,
+            data: {
+              ...applications[0],
+              id: 'app-new',
+              companyName: '카카오',
+              roleName: '프론트엔드 개발자',
+            },
+          })
+        }
+
         return buildJsonResponse({
           success: true,
           data: applications,
@@ -40,6 +52,13 @@ export function MockApiRuntime({ children }: { children: React.ReactNode }) {
             pageSize: 20,
             total: applications.length,
           },
+        })
+      }
+
+      if (url.pathname === '/api/applications/app-1') {
+        return buildJsonResponse({
+          success: true,
+          data: applicationDetailResponse,
         })
       }
 
@@ -78,8 +97,32 @@ export function MockApiRuntime({ children }: { children: React.ReactNode }) {
         return buildJsonResponse(dashboardUpdatesResponse)
       }
 
+      if (url.pathname === '/api/posting-parse') {
+        return buildJsonResponse({
+          success: true,
+          data: {
+            sourceUrl: 'https://careers.kakao.com/jobs/P-12345',
+            companyName: '카카오',
+            roleName: '프론트엔드 개발자',
+            postingTitle: 'Frontend Engineer',
+            postingSummary: '사용자 경험을 개선하는 프론트엔드 개발자를 찾습니다.',
+            deadlineAt: '2026-04-05',
+            sourcePlatform: 'company_site',
+            parserName: 'landing-capture',
+          },
+        })
+      }
+
       if (url.pathname === '/api/events') {
         return buildJsonResponse(eventsResponse)
+      }
+
+      if (url.pathname === '/api/profile') {
+        return buildJsonResponse({ success: true, data: {} })
+      }
+
+      if (url.pathname === '/api/auth/logout') {
+        return buildJsonResponse({ success: true })
       }
 
       if (url.pathname === '/api/notifications/read-all' || url.pathname.endsWith('/read')) {
