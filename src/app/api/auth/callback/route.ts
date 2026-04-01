@@ -1,6 +1,21 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
+function isFirstSignIn(createdAt: string | null | undefined, lastSignInAt: string | null | undefined) {
+  if (!createdAt || !lastSignInAt) {
+    return false
+  }
+
+  const createdTime = new Date(createdAt).getTime()
+  const lastSignInTime = new Date(lastSignInAt).getTime()
+
+  if (Number.isNaN(createdTime) || Number.isNaN(lastSignInTime)) {
+    return false
+  }
+
+  return Math.abs(lastSignInTime - createdTime) < 60_000
+}
+
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
@@ -47,14 +62,7 @@ export async function GET(request: NextRequest) {
     const { data, error } = await supabase.auth.exchangeCodeForSession(code)
 
     if (!error && data.user) {
-      // 신규 유저 판별: 프로필이 생성 후 한 번도 업데이트되지 않은 경우
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('created_at, updated_at')
-        .eq('id', data.user.id)
-        .single()
-
-      const isNewUser = !profile || profile.created_at === profile.updated_at
+      const isNewUser = isFirstSignIn(data.user.created_at, data.user.last_sign_in_at)
       return redirect(isNewUser ? `${origin}/onboarding` : `${origin}${next}`)
     }
 

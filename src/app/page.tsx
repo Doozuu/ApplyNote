@@ -3,6 +3,8 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
+import { ApplyNoteLogo } from '@/components/brand/applynote-logo'
+import { createClient } from '@/lib/supabase/client'
 
 const flowBlocks = [
   {
@@ -10,7 +12,7 @@ const flowBlocks = [
     title: ['공고 입력이', '정리의 시작이 됩니다'],
     body:
       'URL을 붙여넣으면 회사명, 직무, 마감일, 전형 정보가 자동으로 채워집니다. 더 이상 직접 옮겨 적지 않아도 됩니다.',
-    imageSrc: '/landing/flow-01-url-input.gif',
+    imageSrc: '/landing/step1.gif',
     imageAlt: '공고 URL 입력 자동 파싱 데모',
     fallback: 'URL 붙여넣기 → 공고 자동 파싱',
     reverse: false,
@@ -20,17 +22,17 @@ const flowBlocks = [
     title: ['지원할수록 일정과', '진행 상황이 선명해집니다'],
     body:
       '마감, 면접, 결과 확인 일정이 캘린더와 대시보드에 자동으로 정리됩니다. 지금 무엇을 해야 하는지 항상 명확하게 보입니다.',
-    imageSrc: '/landing/flow-02-dashboard.gif',
+    imageSrc: '/landing/step2.gif',
     imageAlt: '대시보드와 캘린더 일정 관리 데모',
     fallback: '대시보드 · 캘린더 일정 확인',
     reverse: true,
   },
   {
     step: 'Step 03',
-    title: ['매번 새로 쓰지 않고,', '잘된 서류를 다시 활용합니다'],
+    title: ['매번 새로 쓰지 않고,', '잘 쓴 서류를 다시 활용합니다'],
     body:
       '자기소개서 항목, 면접 답변, 이력서를 저장하고 다음 지원에 바로 연결합니다. 준비할수록 더 빠르게 지원할 수 있습니다.',
-    imageSrc: '/landing/flow-03-materials.gif',
+    imageSrc: '/landing/step3.gif',
     imageAlt: '지원 자료 재사용 데모',
     fallback: '이력서 · 자기소개서 재사용',
     reverse: false,
@@ -70,14 +72,14 @@ function DemoImage({
   fallback,
   minHeight = 'min-h-[220px]',
 }: {
-  src: string
+  src?: string
   alt: string
   fallback: string
   minHeight?: string
 }) {
   const [failed, setFailed] = useState(false)
 
-  if (failed) {
+  if (!src || failed) {
     return (
       <div className={`flex ${minHeight} flex-col items-center justify-center gap-3 bg-[var(--color-surface)] px-6 py-11 text-center`}>
         <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-primary-soft)] px-3 py-1 text-[10px] font-bold tracking-[0.08em] text-[var(--color-primary)]">
@@ -90,27 +92,65 @@ function DemoImage({
   }
 
   return (
-    <Image
-      src={src}
-      alt={alt}
-      width={1120}
-      height={720}
-      unoptimized
-      className="block h-auto w-full"
-      onError={() => setFailed(true)}
-    />
+    <div>
+      <div className="flex items-center gap-1.5 border-b border-[var(--color-border-subtle)] bg-[var(--color-surface)] px-4 py-2.5">
+        <span className="h-2.5 w-2.5 rounded-full bg-[#F87171]" />
+        <span className="h-2.5 w-2.5 rounded-full bg-[#FBBF24]" />
+        <span className="h-2.5 w-2.5 rounded-full bg-[#34D399]" />
+      </div>
+      <Image
+        src={src}
+        alt={alt}
+        width={1120}
+        height={720}
+        unoptimized
+        className="block h-auto w-full"
+        onError={() => setFailed(true)}
+      />
+    </div>
   )
 }
 
 export default function Home() {
   const [isScrolled, setIsScrolled] = useState(false)
   const [openFaqIndex, setOpenFaqIndex] = useState(0)
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 10)
     handleScroll()
     window.addEventListener('scroll', handleScroll)
     return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
+
+  useEffect(() => {
+    const supabase = createClient()
+    let isMounted = true
+
+    const syncAuthState = async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+
+      if (isMounted) {
+        setIsAuthenticated(Boolean(user))
+      }
+    }
+
+    void syncAuthState()
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (isMounted) {
+        setIsAuthenticated(Boolean(session?.user))
+      }
+    })
+
+    return () => {
+      isMounted = false
+      subscription.unsubscribe()
+    }
   }, [])
 
   return (
@@ -128,10 +168,7 @@ export default function Home() {
         >
           <div className="mx-auto flex h-full max-w-[var(--max-width-landing)] items-center gap-0 px-10">
             <Link href="/" className="mr-12 flex shrink-0 items-center gap-2 no-underline">
-              <div className="flex h-7 w-7 items-center justify-center rounded-[7px] bg-[var(--color-primary)] text-[14px] font-extrabold tracking-[-0.05em] text-white">
-                A
-              </div>
-              <span className="text-[15px] font-bold tracking-[-0.02em] text-[var(--color-text-primary)]">ApplyNote</span>
+              <ApplyNoteLogo />
             </Link>
 
             <div className="flex flex-1 items-center gap-0.5">
@@ -144,9 +181,11 @@ export default function Home() {
             </div>
 
             <div className="flex items-center gap-2">
-              <Link href="/login" className="rounded-[var(--radius-sm)] px-3 py-1.5 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-text-primary)]">
-                로그인
-              </Link>
+              {!isAuthenticated ? (
+                <Link href="/login" className="rounded-[var(--radius-sm)] px-3 py-1.5 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-text-primary)]">
+                  로그인
+                </Link>
+              ) : null}
               <Link href="/login" className="inline-flex h-9 items-center gap-1 rounded-[var(--radius)] bg-[var(--color-primary)] px-[18px] text-[13px] font-semibold text-white transition-colors hover:bg-[var(--color-primary-hover)]">
                 시작하기 <span aria-hidden="true">→</span>
               </Link>
@@ -176,9 +215,14 @@ export default function Home() {
           </div>
 
           <div className="relative">
-            <div className="absolute top-[-40px] right-[-60px] h-[480px] w-[480px] rounded-full bg-[var(--color-primary-soft)] opacity-50" />
-            <div className="relative z-10 overflow-hidden rounded-[calc(var(--radius)+8px)] border border-[var(--color-border-subtle)] bg-white shadow-[0_4px_32px_rgba(0,0,0,0.08),0_1px_4px_rgba(0,0,0,0.04)]">
-              <DemoImage src="/landing/hero-demo.gif" alt="ApplyNote 데모" fallback="공고 URL 입력 → 자동 파싱 → 지원 관리 흐름" minHeight="min-h-[260px]" />
+            <div className="absolute right-[-60px] top-[-40px] h-[480px] w-[480px] rounded-full bg-[var(--color-primary-soft)] opacity-50" />
+            <div className="relative z-10 overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-subtle)] bg-white shadow-[0_4px_32px_rgba(0,0,0,0.08),0_1px_4px_rgba(0,0,0,0.04)]">
+              <DemoImage
+                src="/landing/hero.png"
+                alt="ApplyNote 데모"
+                fallback="공고 URL 입력 → 자동 파싱 → 지원 관리 흐름"
+                minHeight="min-h-[260px]"
+              />
             </div>
           </div>
         </div>
@@ -280,10 +324,7 @@ export default function Home() {
         <div className="mx-auto mb-10 grid max-w-[var(--max-width-landing)] grid-cols-[1.4fr_1fr_1fr_1fr] gap-10 px-10">
           <div>
             <Link href="/" className="mb-3 flex items-center gap-2 no-underline">
-              <div className="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--color-primary)] text-[11px] font-extrabold text-white">
-                A
-              </div>
-              <span className="text-[14px] font-bold text-[#E5E7EB]">ApplyNote</span>
+              <ApplyNoteLogo textClassName="text-[#E5E7EB]" />
             </Link>
             <p className="text-[13px] leading-[1.6] text-[#6B7280]">
               한국 구직자를 위한
@@ -297,7 +338,6 @@ export default function Home() {
             <ul className="flex list-none flex-col gap-2.5">
               <li><a href="#flow" className="text-[13px] text-[#6B7280] transition-colors hover:text-[#E5E7EB]">기능</a></li>
               <li><a href="#flow" className="text-[13px] text-[#6B7280] transition-colors hover:text-[#E5E7EB]">사용 흐름</a></li>
-              <li><a href="#faq" className="text-[13px] text-[#6B7280] transition-colors hover:text-[#E5E7EB]">업데이트</a></li>
             </ul>
           </div>
 

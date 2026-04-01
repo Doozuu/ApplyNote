@@ -3,10 +3,32 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AuthForm } from './auth-form'
 
+const { mockReplace, mockGetUser, mockSignInWithOAuth } = vi.hoisted(() => ({
+  mockReplace: vi.fn(),
+  mockGetUser: vi.fn(),
+  mockSignInWithOAuth: vi.fn(),
+}))
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({
+    replace: mockReplace,
+  }),
+}))
+
+vi.mock('@/lib/supabase/client', () => ({
+  createClient: () => ({
+    auth: {
+      getUser: mockGetUser,
+      signInWithOAuth: mockSignInWithOAuth,
+    },
+  }),
+}))
+
 global.fetch = vi.fn()
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mockGetUser.mockResolvedValue({ data: { user: null } })
 })
 
 describe('AuthForm', () => {

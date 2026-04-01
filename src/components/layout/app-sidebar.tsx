@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { ApplyNoteLogo } from '@/components/brand/applynote-logo'
 import { cn } from '@/lib/utils/cn'
 
 const navItems = [
@@ -82,20 +83,10 @@ export function AppSidebar({ userName, userEmail }: Props) {
   return (
     <aside className="flex h-screen w-[240px] shrink-0 flex-col border-r border-[var(--color-border-subtle)] bg-white">
       <Link
-        href="/dashboard"
+        href="/"
         className="flex h-[64px] items-center gap-[9px] border-b border-[var(--color-border-subtle)] px-5 no-underline"
       >
-        <div className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary)]">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <rect x="2" y="2" width="5" height="5" rx="1" fill="white" />
-            <rect x="9" y="2" width="5" height="5" rx="1" fill="white" opacity="0.6" />
-            <rect x="2" y="9" width="5" height="5" rx="1" fill="white" opacity="0.6" />
-            <rect x="9" y="9" width="5" height="5" rx="1" fill="white" opacity="0.3" />
-          </svg>
-        </div>
-        <span className="text-[15px] font-bold tracking-[-0.3px] text-[var(--color-text-primary)]">
-          ApplyNote
-        </span>
+        <ApplyNoteLogo textClassName="tracking-[-0.3px]" />
       </Link>
 
       <nav className="flex flex-1 flex-col overflow-y-auto px-[10px] py-3">
