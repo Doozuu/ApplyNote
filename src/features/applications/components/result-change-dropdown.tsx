@@ -9,22 +9,28 @@ const RESULT_STATUSES = Object.keys(RESULT_STATUS_LABELS) as ResultStatus[]
 interface Props {
   currentResult: ResultStatus
   anchorRect: DOMRect
+  anchorEl: HTMLElement
   onSelect: (result: ResultStatus) => void
   onClose: () => void
 }
 
-export function ResultChangeDropdown({ currentResult, anchorRect, onSelect, onClose }: Props) {
+export function ResultChangeDropdown({ currentResult, anchorRect, anchorEl, onSelect, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
+      const target = e.target as Node
+      if (anchorEl.contains(target)) {
+        return
+      }
+
+      if (ref.current && !ref.current.contains(target)) {
         onClose()
       }
     }
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
-  }, [onClose])
+  }, [anchorEl, onClose])
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {

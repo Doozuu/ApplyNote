@@ -156,6 +156,16 @@ describe('PATCH /api/applications/[id]', () => {
     const updatedApp = { ...mockApp, notes: '업데이트된 메모' }
     const supabase = makeSupabaseMock()
     supabase.from.mockReturnValue({
+      select: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            single: vi.fn().mockResolvedValue({
+              data: { current_stage: 'applied', result_status: 'pending' },
+              error: null,
+            }),
+          }),
+        }),
+      }),
       update: vi.fn().mockReturnValue({
         eq: vi.fn().mockReturnValue({
           eq: vi.fn().mockReturnValue({
@@ -209,7 +219,19 @@ describe('PATCH /api/applications/[id]', () => {
     })
 
     const supabase = makeSupabaseMock()
-    supabase.from.mockReturnValue({ update })
+    supabase.from.mockReturnValue({
+      select: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            single: vi.fn().mockResolvedValue({
+              data: { current_stage: 'applied', result_status: 'pending' },
+              error: null,
+            }),
+          }),
+        }),
+      }),
+      update,
+    })
     vi.mocked(createClient).mockResolvedValue(supabase as never)
 
     const req = new NextRequest('http://localhost:3000/api/applications/app-1', {

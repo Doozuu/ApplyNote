@@ -3,11 +3,26 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { ApplicationDetailPage } from './application-detail-page'
 
-const { mockUpdateMutateAsync, mockCreateScheduleMutateAsync, mockToastSuccess, mockStageMutate } = vi.hoisted(() => ({
+const {
+  mockUpdateMutateAsync,
+  mockCreateScheduleMutateAsync,
+  mockToastSuccess,
+  mockStageMutate,
+  mockLinkApplicationAssets,
+  mockUnlinkAssetFromApplications,
+  mockCreateSignedAssetUrl,
+  mockCreateAssetMutateAsync,
+  mockAssetUpdateMutateAsync,
+} = vi.hoisted(() => ({
   mockUpdateMutateAsync: vi.fn(),
   mockCreateScheduleMutateAsync: vi.fn(),
   mockToastSuccess: vi.fn(),
   mockStageMutate: vi.fn(),
+  mockLinkApplicationAssets: vi.fn(),
+  mockUnlinkAssetFromApplications: vi.fn(),
+  mockCreateSignedAssetUrl: vi.fn(),
+  mockCreateAssetMutateAsync: vi.fn(),
+  mockAssetUpdateMutateAsync: vi.fn(),
 }))
 
 vi.mock('next/link', () => ({
@@ -37,12 +52,109 @@ vi.mock('../hooks/use-update-application-mutation', () => ({
   }),
 }))
 
+vi.mock('../hooks/use-assets-query', () => ({
+  useAssetsQuery: () => ({
+    data: [
+      { id: 'asset-1', title: '이력서_김지원.pdf', type: 'resume', updatedAt: '2026-03-28T10:00:00Z' },
+      { id: 'asset-2', title: '카카오 지원 자소서', type: 'cover_letter', updatedAt: '2026-03-29T10:00:00Z' },
+      { id: 'asset-3', title: '1차 면접 복기', type: 'interview_note', updatedAt: '2026-03-30T10:00:00Z' },
+    ],
+  }),
+}))
+
+vi.mock('../api/link-application-assets', () => ({
+  linkApplicationAssets: mockLinkApplicationAssets,
+}))
+
 vi.mock('../hooks/use-create-application-schedule-mutation', () => ({
   useCreateApplicationScheduleMutation: () => ({
     mutateAsync: mockCreateScheduleMutateAsync,
     isPending: false,
   }),
 }))
+
+vi.mock('@/features/materials/hooks/use-asset-detail-query', () => ({
+  useAssetDetailQuery: (id: string | null) => ({
+    data: id
+      ? {
+          asset: {
+            id,
+            type: id === 'asset-2' ? 'cover_letter' : id === 'asset-3' ? 'interview_note' : 'resume',
+            title: id === 'asset-2' ? '카카오 지원 자소서' : id === 'asset-3' ? '1차 면접 복기' : '이력서_김지원.pdf',
+            fileUrl: id === 'asset-1' ? 'user-123/resume.pdf' : null,
+            externalUrl: null,
+            contentText:
+              id === 'asset-3'
+                ? JSON.stringify({
+                    interviewDate: '2026-03-28',
+                    interviewStage: '1차 면접',
+                    review: '기술 질문 비중이 높았다.',
+                    nextSteps: '네트워크 복습이 필요하다.',
+                  })
+                : null,
+            versionLabel: null,
+            sourceAssetId: null,
+            createdAt: '2026-03-28T10:00:00Z',
+            updatedAt: '2026-03-29T10:00:00Z',
+            tags: [],
+          },
+          linkedApplications: [],
+          coverLetterItems:
+            id === 'asset-2'
+              ? [
+                  {
+                    id: 'item-1',
+                    question: '지원 동기',
+                    answer: '카카오 서비스에 기여하고 싶습니다.',
+                    sortOrder: 0,
+                  },
+                ]
+              : [],
+        }
+      : undefined,
+    isLoading: false,
+  }),
+}))
+
+vi.mock('@/features/materials/hooks/use-update-asset-mutation', () => ({
+  useUpdateAssetMutation: () => ({
+    mutateAsync: mockAssetUpdateMutateAsync,
+    isPending: false,
+  }),
+}))
+
+vi.mock('@/features/materials/hooks/use-create-asset-mutation', () => ({
+  useCreateAssetMutation: () => ({
+    mutateAsync: mockCreateAssetMutateAsync,
+    isPending: false,
+  }),
+}))
+
+vi.mock('@/features/materials/api/upload-asset-file', () => ({
+  uploadAssetFile: vi.fn(),
+}))
+
+vi.mock('@/features/materials/api/create-signed-asset-url', () => ({
+  createSignedAssetUrl: mockCreateSignedAssetUrl,
+}))
+
+vi.mock('@/features/materials/api/unlink-asset-from-applications', () => ({
+  unlinkAssetFromApplications: mockUnlinkAssetFromApplications,
+}))
+
+vi.mock('@/features/notifications/components/notification-bell', () => ({
+  NotificationBell: () => <button type="button" aria-label="알림">알림</button>,
+}))
+
+vi.mock('@tanstack/react-query', async () => {
+  const actual = await vi.importActual('@tanstack/react-query')
+  return {
+    ...actual,
+    useQueryClient: () => ({
+      invalidateQueries: vi.fn().mockResolvedValue(undefined),
+    }),
+  }
+})
 
 vi.mock('sonner', () => ({
   toast: {
@@ -107,6 +219,8 @@ const mockDetailData = {
 describe('ApplicationDetailPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    mockCreateSignedAssetUrl.mockResolvedValue('https://signed.example.com/resume.pdf')
     vi.mocked(useApplicationDetailQuery).mockReturnValue({
       data: mockDetailData,
       isLoading: false,
@@ -126,8 +240,9 @@ describe('ApplicationDetailPage', () => {
     expect(screen.getByDisplayValue('카카오')).toBeInTheDocument()
     expect(screen.getByDisplayValue('백엔드 개발자')).toBeInTheDocument()
 
-    await user.clear(screen.getByLabelText('회사명'))
-    await user.type(screen.getByLabelText('회사명'), '카카오엔터프라이즈')
+    const companyNameInput = screen.getByLabelText(/회사명/)
+    await user.clear(companyNameInput)
+    await user.type(companyNameInput, '카카오엔터프라이즈')
     await user.click(screen.getByRole('button', { name: '저장' }))
 
     await waitFor(() => {
@@ -135,8 +250,6 @@ describe('ApplicationDetailPage', () => {
         id: 'app-1',
         companyName: '카카오엔터프라이즈',
         roleName: '백엔드 개발자',
-        companyGroup: 'large_enterprise',
-        industry: '플랫폼 / 인터넷 서비스',
         employmentType: '정규직',
         sourcePlatform: 'wanted',
         postingUrl: 'https://careers.kakao.com/jobs/P-12345',
@@ -218,13 +331,53 @@ describe('ApplicationDetailPage', () => {
     await waitFor(() => {
       expect(mockCreateScheduleMutateAsync).toHaveBeenCalledWith({
         applicationId: 'app-1',
-        title: '코딩테스트',
+        title: '코테/과제',
         type: 'coding_test',
         startAt: new Date('2026-04-02T14:00:00').toISOString(),
         description: '온라인 · 사전 접속 필요',
-        stage: 'applied',
+        stage: 'test_or_assignment',
       })
       expect(mockToastSuccess).toHaveBeenCalledWith('일정이 추가되었어요')
+    })
+  })
+
+  it('links assets from the asset link modal', async () => {
+    const user = userEvent.setup()
+    mockLinkApplicationAssets.mockResolvedValue({ success: true })
+
+    render(<ApplicationDetailPage id="app-1" />)
+
+    await user.click(screen.getByRole('button', { name: '연결' }))
+    await user.click(screen.getByRole('button', { name: '카카오 지원 자소서' }))
+    await user.click(screen.getByRole('button', { name: '연결 저장' }))
+
+    await waitFor(() => {
+      expect(mockLinkApplicationAssets).toHaveBeenCalledWith('app-1', ['asset-2'])
+      expect(mockToastSuccess).toHaveBeenCalledWith('지원 자료가 연결되었어요')
+    })
+  })
+
+  it('opens the linked asset with the same viewer modal', async () => {
+    const user = userEvent.setup()
+
+    render(<ApplicationDetailPage id="app-1" />)
+
+    await user.click(screen.getByRole('button', { name: /이력서_김지원.pdf/i }))
+
+    expect(screen.getByRole('dialog', { name: '파일 미리보기' })).toBeInTheDocument()
+  })
+
+  it('unlinks an asset from the application detail page', async () => {
+    const user = userEvent.setup()
+    mockUnlinkAssetFromApplications.mockResolvedValue({ success: true })
+
+    render(<ApplicationDetailPage id="app-1" />)
+
+    await user.click(screen.getByRole('button', { name: '연결 해제' }))
+
+    await waitFor(() => {
+      expect(mockUnlinkAssetFromApplications).toHaveBeenCalledWith('asset-1', ['app-1'])
+      expect(mockToastSuccess).toHaveBeenCalledWith('지원 자료 연결이 해제되었어요')
     })
   })
 })

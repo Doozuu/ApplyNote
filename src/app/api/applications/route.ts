@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createApplicationSchema, applicationFilterSchema } from '@/features/applications/schemas/application-form-schema'
-import { ENDED_STAGES } from '@/constants/application-stage'
+import { ENDED_RESULT_STATUSES, ENDED_STAGES, isEndedApplication } from '@/constants/application-stage'
 import type { ApplicationStage } from '@/constants/application-stage'
 
 function mapRow(row: Record<string, unknown>) {
@@ -112,11 +112,18 @@ export async function GET(request: NextRequest) {
 
   // Scope filters
   if (scope === 'active') {
-    query = query.not('current_stage', 'in', `(${ENDED_STAGES.join(',')})`)
+    query = query
+      .not('current_stage', 'in', `(${ENDED_STAGES.join(',')})`)
+      .not('result_status', 'in', `(${ENDED_RESULT_STATUSES.join(',')})`)
   } else if (scope === 'ended') {
-    query = query.in('current_stage', ENDED_STAGES)
+    query = query.or(
+      `current_stage.in.(${ENDED_STAGES.join(',')}),result_status.in.(${ENDED_RESULT_STATUSES.join(',')})`
+    )
   } else if (scope === 'result_followup') {
-    query = query.eq('result_status', 'pending').not('current_stage', 'in', `(${ENDED_STAGES.join(',')})`)
+    query = query
+      .eq('result_status', 'pending')
+      .not('current_stage', 'in', `(${ENDED_STAGES.join(',')})`)
+      .not('result_status', 'in', `(${ENDED_RESULT_STATUSES.join(',')})`)
   }
 
   // Sorting
@@ -200,7 +207,7 @@ export async function POST(request: NextRequest) {
   if (input.appliedAt) insertData.applied_at = input.appliedAt
   if (input.deadlineAt) insertData.deadline_at = input.deadlineAt
   if (input.notes) insertData.notes = input.notes
-  if (ENDED_STAGES.includes((insertData.current_stage as ApplicationStage))) {
+  if (isEndedApplication(insertData.current_stage as ApplicationStage, insertData.result_status as import('@/constants/application-stage').ResultStatus)) {
     insertData.ended_at = now
   }
 

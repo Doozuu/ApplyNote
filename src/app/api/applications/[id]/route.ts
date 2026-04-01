@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createApplicationSchema } from '@/features/applications/schemas/application-form-schema'
-import { ENDED_STAGES } from '@/constants/application-stage'
-import type { ApplicationStage } from '@/constants/application-stage'
+import { isEndedApplication } from '@/constants/application-stage'
+import type { ApplicationStage, ResultStatus } from '@/constants/application-stage'
 
 type RouteContext = { params: Promise<{ id: string }> }
 
@@ -156,6 +156,21 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   }
 
   const input = parsed.data
+
+  const { data: existingApplication, error: existingError } = await supabase
+    .from('applications')
+    .select('current_stage, result_status')
+    .eq('id', id)
+    .eq('user_id', user.id)
+    .single()
+
+  if (existingError || !existingApplication) {
+    return NextResponse.json(
+      { success: false, error: { code: 'NOT_FOUND', message: '지원 항목을 찾을 수 없습니다.' } },
+      { status: 404 }
+    )
+  }
+
   const updates: Record<string, unknown> = { updated_at: new Date().toISOString() }
 
   if (input.companyName !== undefined) updates.company_name = input.companyName
@@ -171,15 +186,16 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   if (input.deadlineAt !== undefined) updates.deadline_at = input.deadlineAt
   if (input.notes !== undefined) updates.notes = input.notes
 
+  if (input.resultStatus !== undefined) updates.result_status = input.resultStatus
+
+  const nextStage = (input.currentStage ?? existingApplication.current_stage) as ApplicationStage
+  const nextResultStatus = (input.resultStatus ?? existingApplication.result_status) as ResultStatus
+
   if (input.currentStage !== undefined) {
     updates.current_stage = input.currentStage
-    if (ENDED_STAGES.includes(input.currentStage as ApplicationStage)) {
-      updates.ended_at = new Date().toISOString()
-    } else {
-      updates.ended_at = null
-    }
   }
-  if (input.resultStatus !== undefined) updates.result_status = input.resultStatus
+
+  updates.ended_at = isEndedApplication(nextStage, nextResultStatus) ? new Date().toISOString() : null
 
   const { data: rows, error: updateError } = await supabase
     .from('applications')

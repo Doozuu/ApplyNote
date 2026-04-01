@@ -3,10 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { ApplicationsPage } from './applications-page'
 
-const { mockPush, mockSearchParams, mockUpdateApplicationMutate } = vi.hoisted(() => ({
+const { mockPush, mockSearchParams, mockUpdateApplicationMutate, mockApplicationsData } = vi.hoisted(() => ({
   mockPush: vi.fn(),
   mockSearchParams: new URLSearchParams('scope=active'),
   mockUpdateApplicationMutate: vi.fn(),
+  mockApplicationsData: { items: [], meta: { total: 0, page: 1, pageSize: 20 } },
 }))
 
 vi.mock('next/navigation', () => ({
@@ -17,7 +18,7 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('../hooks/use-applications-query', () => ({
   useApplicationsQuery: () => ({
-    data: { items: [], meta: { total: 0, page: 1, pageSize: 20 } },
+    data: mockApplicationsData,
     isLoading: false,
     isError: false,
   }),
@@ -68,10 +69,16 @@ vi.mock('./result-change-dropdown', () => ({
   ),
 }))
 
+vi.mock('@/features/notifications/components/notification-bell', () => ({
+  NotificationBell: () => <button type="button" aria-label="알림">알림</button>,
+}))
+
 describe('ApplicationsPage filters', () => {
   beforeEach(() => {
     mockPush.mockReset()
     mockUpdateApplicationMutate.mockReset()
+    mockApplicationsData.items = []
+    mockApplicationsData.meta = { total: 0, page: 1, pageSize: 20 }
     ;['scope', 'q', 'companyName', 'roleName', 'currentStages', 'resultStatuses', 'page'].forEach((key) => {
       mockSearchParams.delete(key)
     })
@@ -89,7 +96,7 @@ describe('ApplicationsPage filters', () => {
     await user.click(screen.getByRole('checkbox', { name: '지원 완료' }))
     await user.click(screen.getByRole('checkbox', { name: '1차 면접' }))
     await user.click(screen.getByRole('checkbox', { name: '결과 대기' }))
-    await user.click(screen.getAllByRole('checkbox', { name: '불합격' })[1])
+    await user.click(screen.getByRole('checkbox', { name: '불합격' }))
     await user.click(screen.getByRole('button', { name: '적용' }))
 
     await waitFor(() => {
@@ -144,5 +151,20 @@ describe('ApplicationsPage filters', () => {
       { id: 'app-1', resultStatus: 'passed' },
       expect.objectContaining({ onSuccess: expect.any(Function) }),
     )
+  })
+
+  it('shows pagination and moves to the next page', async () => {
+    const user = userEvent.setup()
+    mockApplicationsData.meta = { total: 41, page: 1, pageSize: 20 }
+
+    render(<ApplicationsPage />)
+
+    expect(screen.getByText('1 / 3')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '다음' }))
+
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalledWith('/applications?scope=active&page=2')
+    })
   })
 })

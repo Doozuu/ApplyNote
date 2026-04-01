@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
+import { APPLICATION_STAGES } from '@/constants/application-stage'
 
 type RouteContext = { params: Promise<{ id: string }> }
 
@@ -10,7 +11,7 @@ const createScheduleSchema = z.object({
   startAt: z.string().datetime('올바른 날짜/시간을 입력해주세요'),
   endAt: z.string().datetime('올바른 날짜/시간을 입력해주세요').optional(),
   description: z.string().optional(),
-  stage: z.string().optional(),
+  stage: z.enum(APPLICATION_STAGES as [typeof APPLICATION_STAGES[number], ...typeof APPLICATION_STAGES[number][]]).optional(),
 })
 
 export async function POST(request: Request, context: RouteContext) {

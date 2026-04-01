@@ -3,6 +3,8 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 import { toast } from 'sonner'
+import { NotificationBell } from '@/features/notifications/components/notification-bell'
+import { Skeleton } from '@/components/common/loading-block'
 import { useApplicationsQuery } from '../hooks/use-applications-query'
 import { useUpdateApplicationStageMutation } from '../hooks/use-update-application-stage-mutation'
 import { useDeleteApplicationMutation } from '../hooks/use-delete-application-mutation'
@@ -11,19 +13,18 @@ import { ApplicationsTable } from './applications-table'
 import { StageChangeDropdown } from './stage-change-dropdown'
 import { ResultChangeDropdown } from './result-change-dropdown'
 import { CreateApplicationDialog } from './create-application-dialog'
-import { APPLICATION_STAGES, STAGE_LABELS, RESULT_STATUS_LABELS } from '@/constants/application-stage'
+import { SELECTABLE_APPLICATION_STAGES, STAGE_LABELS, RESULT_STATUS_LABELS } from '@/constants/application-stage'
 import type { ApplicationStage, ResultStatus } from '@/constants/application-stage'
 import type { ApplicationsFilterParams } from '../types'
 
 const SCOPE_OPTIONS = [
   { id: 'all', label: '전체' },
   { id: 'active', label: '진행 중' },
-  { id: 'this_week', label: '이번 주' },
   { id: 'result_followup', label: '결과 확인 필요' },
   { id: 'ended', label: '종료' },
 ] as const
 
-const FILTER_STAGE_OPTIONS: Array<{ value: ApplicationStage; label: string }> = APPLICATION_STAGES.map((stage) => ({
+const FILTER_STAGE_OPTIONS: Array<{ value: ApplicationStage; label: string }> = SELECTABLE_APPLICATION_STAGES.map((stage) => ({
   value: stage,
   label: STAGE_LABELS[stage],
 }))
@@ -47,11 +48,13 @@ export function ApplicationsPage() {
     id: string
     currentStage: ApplicationStage
     anchorRect: DOMRect
+    anchorEl: HTMLElement
   } | null>(null)
   const [resultDropdown, setResultDropdown] = useState<{
     id: string
     currentResult: ResultStatus
     anchorRect: DOMRect
+    anchorEl: HTMLElement
   } | null>(null)
   const [companyFilter, setCompanyFilter] = useState('')
   const [roleFilter, setRoleFilter] = useState('')
@@ -123,13 +126,19 @@ export function ApplicationsPage() {
   }, [router, pathname, searchParams])
 
   const handleStageClick = (id: string, currentStage: ApplicationStage, e: React.MouseEvent) => {
-    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
-    setStageDropdown({ id, currentStage, anchorRect: rect })
+    const anchorEl = e.currentTarget as HTMLElement
+    const rect = anchorEl.getBoundingClientRect()
+    setStageDropdown((prev) =>
+      prev?.id === id ? null : { id, currentStage, anchorRect: rect, anchorEl }
+    )
   }
 
   const handleResultClick = (id: string, currentResult: ResultStatus, e: React.MouseEvent) => {
-    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
-    setResultDropdown({ id, currentResult, anchorRect: rect })
+    const anchorEl = e.currentTarget as HTMLElement
+    const rect = anchorEl.getBoundingClientRect()
+    setResultDropdown((prev) =>
+      prev?.id === id ? null : { id, currentResult, anchorRect: rect, anchorEl }
+    )
   }
 
   const handleStageSelect = (id: string, nextStage: ApplicationStage) => {
@@ -210,28 +219,15 @@ export function ApplicationsPage() {
 
   const total = data?.meta.total ?? 0
   const items = data?.items ?? []
+  const totalPages = Math.max(1, Math.ceil(total / 20))
 
   return (
-    <div className="flex flex-1 flex-col overflow-hidden">
+    <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
       {/* Topbar */}
       <div className="flex h-[64px] shrink-0 items-center justify-between border-b border-[var(--color-border-subtle)] bg-white px-7">
         <h1 className="text-[15px] font-semibold text-[var(--color-text-primary)]">지원 관리</h1>
         <div className="flex items-center gap-3">
-          <div className="relative">
-            <button
-              type="button"
-              aria-label="알림"
-              className="flex h-9 w-9 items-center justify-center rounded-[var(--radius)] border border-[var(--color-border)] bg-white text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-text-primary)]"
-            >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                <path d="M8 1.5A4.5 4.5 0 003.5 6v2.5L2 10.5h12L12.5 8.5V6A4.5 4.5 0 008 1.5z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/>
-                <path d="M6.5 11.5a1.5 1.5 0 003 0" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
-              </svg>
-            </button>
-            <span className="hidden min-w-[18px] rounded-[10px] bg-[var(--color-destructive)] px-1.5 py-px text-center text-[10px] font-bold text-white">
-              0
-            </span>
-          </div>
+          <NotificationBell buttonClassName="flex h-9 w-9 items-center justify-center rounded-[var(--radius)] border border-[var(--color-border)] bg-white text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-text-primary)]" />
 
           <button
             type="button"
@@ -254,7 +250,10 @@ export function ApplicationsPage() {
             <button
               key={opt.id}
               type="button"
-              onClick={() => updateParam('scope', opt.id === 'all' ? null : opt.id)}
+              onClick={() => {
+                const isActive = scope === opt.id || (opt.id === 'all' && !scope)
+                updateParam('scope', isActive || opt.id === 'all' ? null : opt.id)
+              }}
               className={`rounded-[6px] px-3 py-[5px] text-[13px] font-medium whitespace-nowrap transition-colors ${
                 scope === opt.id || (opt.id === 'all' && !scope)
                   ? 'bg-[var(--color-primary-soft)] font-semibold text-[var(--color-primary)]'
@@ -437,8 +436,26 @@ export function ApplicationsPage() {
       {/* Content */}
       <div className="flex flex-1 flex-col overflow-auto bg-white">
         {isLoading ? (
-          <div className="flex flex-1 items-center justify-center">
-            <div className="h-6 w-6 animate-spin rounded-full border-2 border-[var(--color-primary)] border-t-transparent" />
+          <div className="flex flex-1 flex-col p-6">
+            <div className="rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-white">
+              <div className="grid grid-cols-[1.2fr_1.2fr_0.8fr_0.8fr_0.8fr_56px] gap-4 border-b border-[var(--color-border-subtle)] px-5 py-3">
+                {Array.from({ length: 6 }).map((_, index) => (
+                  <Skeleton key={index} className="h-4 w-full" />
+                ))}
+              </div>
+              <div className="space-y-3 px-5 py-4">
+                {Array.from({ length: 8 }).map((_, index) => (
+                  <div key={index} className="grid grid-cols-[1.2fr_1.2fr_0.8fr_0.8fr_0.8fr_56px] items-center gap-4">
+                    <Skeleton className="h-5 w-[85%]" />
+                    <Skeleton className="h-5 w-[80%]" />
+                    <Skeleton className="h-8 w-[90px]" />
+                    <Skeleton className="h-8 w-[84px]" />
+                    <Skeleton className="h-4 w-[72px]" />
+                    <Skeleton className="ml-auto h-8 w-8 rounded-full" />
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         ) : isError ? (
           <div className="flex flex-1 items-center justify-center">
@@ -452,6 +469,29 @@ export function ApplicationsPage() {
             onDeleteClick={handleDeleteClick}
           />
         )}
+        {!isLoading && !isError && total > 20 ? (
+          <div className="flex items-center justify-end gap-2 border-t border-[var(--color-border-subtle)] px-7 py-4">
+            <button
+              type="button"
+              onClick={() => updateParam('page', page > 1 ? String(page - 1) : '1')}
+              disabled={page <= 1}
+              className="h-9 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-white px-3 text-[13px] font-medium text-[var(--color-text-secondary)] disabled:cursor-default disabled:opacity-50"
+            >
+              이전
+            </button>
+            <div className="min-w-[84px] text-center text-[13px] font-medium text-[var(--color-text-secondary)]">
+              {page} / {totalPages}
+            </div>
+            <button
+              type="button"
+              onClick={() => updateParam('page', page < totalPages ? String(page + 1) : String(totalPages))}
+              disabled={page >= totalPages}
+              className="h-9 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-white px-3 text-[13px] font-medium text-[var(--color-text-secondary)] disabled:cursor-default disabled:opacity-50"
+            >
+              다음
+            </button>
+          </div>
+        ) : null}
       </div>
 
       {/* Stage change dropdown (portal-like fixed overlay) */}
@@ -459,6 +499,7 @@ export function ApplicationsPage() {
         <StageChangeDropdown
           currentStage={stageDropdown.currentStage}
           anchorRect={stageDropdown.anchorRect}
+          anchorEl={stageDropdown.anchorEl}
           onSelect={(nextStage) => handleStageSelect(stageDropdown.id, nextStage)}
           onClose={() => setStageDropdown(null)}
         />
@@ -468,6 +509,7 @@ export function ApplicationsPage() {
         <ResultChangeDropdown
           currentResult={resultDropdown.currentResult}
           anchorRect={resultDropdown.anchorRect}
+          anchorEl={resultDropdown.anchorEl}
           onSelect={(nextResult) => handleResultSelect(resultDropdown.id, nextResult)}
           onClose={() => setResultDropdown(null)}
         />

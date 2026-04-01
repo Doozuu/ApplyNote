@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
-import { createApplicationSchema, type CreateApplicationFormValues } from '../schemas/application-form-schema'
+import { createApplicationSchema, type CreateApplicationFormInput, type CreateApplicationFormValues } from '../schemas/application-form-schema'
 import { useUpdateApplicationMutation } from '../hooks/use-update-application-mutation'
-import { COMPANY_GROUP_OPTIONS, INDUSTRY_OPTIONS, SOURCE_PLATFORM_OPTIONS } from '../constants/stage-options'
+import { SOURCE_PLATFORM_OPTIONS } from '../constants/stage-options'
+import type { ApplicationStage, ResultStatus } from '@/constants/application-stage'
 import type { ApplicationDetail } from '../types'
 
 interface Props {
@@ -22,14 +23,13 @@ export function EditApplicationDialog({ open, application, onClose }: Props) {
     register,
     handleSubmit,
     reset,
-    formState: { errors },
-  } = useForm<CreateApplicationFormValues>({
+    formState: { errors, isValid },
+  } = useForm<CreateApplicationFormInput, unknown, CreateApplicationFormValues>({
     resolver: zodResolver(createApplicationSchema),
+    mode: 'onChange',
     defaultValues: {
       companyName: application.companyName,
       roleName: application.roleName,
-      companyGroup: application.companyGroup ?? undefined,
-      industry: application.industry ?? undefined,
       employmentType: application.employmentType ?? undefined,
       sourcePlatform: application.sourcePlatform,
       postingUrl: application.postingUrl ?? '',
@@ -47,8 +47,6 @@ export function EditApplicationDialog({ open, application, onClose }: Props) {
     reset({
       companyName: application.companyName,
       roleName: application.roleName,
-      companyGroup: application.companyGroup ?? undefined,
-      industry: application.industry ?? undefined,
       employmentType: application.employmentType ?? undefined,
       sourcePlatform: application.sourcePlatform,
       postingUrl: application.postingUrl ?? '',
@@ -75,13 +73,11 @@ export function EditApplicationDialog({ open, application, onClose }: Props) {
         id: application.id,
         companyName: values.companyName,
         roleName: values.roleName,
-        companyGroup: values.companyGroup ?? null,
-        industry: values.industry ?? null,
         employmentType: values.employmentType ?? null,
         sourcePlatform: values.sourcePlatform,
         postingUrl: values.postingUrl || null,
-        currentStage: values.currentStage,
-        resultStatus: values.resultStatus,
+        currentStage: values.currentStage as ApplicationStage | undefined,
+        resultStatus: values.resultStatus as ResultStatus | undefined,
         appliedAt: values.appliedAt || null,
         deadlineAt: values.deadlineAt || null,
         notes: values.notes || null,
@@ -126,7 +122,7 @@ export function EditApplicationDialog({ open, application, onClose }: Props) {
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="edit-company-name" className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">
-                  회사명
+                  회사명 <span className="text-red-500">*</span>
                 </label>
                 <input
                   id="edit-company-name"
@@ -138,7 +134,7 @@ export function EditApplicationDialog({ open, application, onClose }: Props) {
 
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="edit-role-name" className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">
-                  직무명
+                  직무명 <span className="text-red-500">*</span>
                 </label>
                 <input
                   id="edit-role-name"
@@ -149,56 +145,22 @@ export function EditApplicationDialog({ open, application, onClose }: Props) {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="edit-company-group" className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">
-                  기업 규모
-                </label>
-                <select
-                  id="edit-company-group"
-                  {...register('companyGroup')}
-                  className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
-                >
-                  <option value="">선택</option>
-                  {COMPANY_GROUP_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="edit-industry" className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">
-                  산업군
-                </label>
-                <select
-                  id="edit-industry"
-                  {...register('industry')}
-                  className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
-                >
-                  <option value="">선택</option>
-                  {INDUSTRY_OPTIONS.map((option) => (
-                    <option key={option} value={option}>
-                      {option}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
                 <label htmlFor="edit-source-platform" className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">
-                  지원 플랫폼
+                  지원 플랫폼 <span className="text-red-500">*</span>
                 </label>
                 <select
                   id="edit-source-platform"
                   {...register('sourcePlatform')}
                   className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
                 >
+                  <option value="">선택</option>
                   {SOURCE_PLATFORM_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>
                       {option.label}
                     </option>
                   ))}
                 </select>
+                {errors.sourcePlatform && <p className="text-[12px] text-red-500">{errors.sourcePlatform.message}</p>}
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -278,7 +240,7 @@ export function EditApplicationDialog({ open, application, onClose }: Props) {
             </button>
             <button
               type="submit"
-              disabled={isPending}
+              disabled={isPending || !isValid}
               className="h-9 rounded-[var(--radius)] bg-[var(--color-primary)] px-5 text-[13px] font-semibold text-white transition-colors hover:bg-[var(--color-primary-hover)] disabled:cursor-not-allowed disabled:opacity-70"
             >
               {isPending ? '저장 중...' : '저장'}

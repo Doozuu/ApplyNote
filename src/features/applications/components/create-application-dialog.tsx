@@ -1,9 +1,11 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { createApplicationSchema, type CreateApplicationFormValues } from '../schemas/application-form-schema'
+import { toast } from 'sonner'
+import { createApplicationSchema, type CreateApplicationFormInput, type CreateApplicationFormValues } from '../schemas/application-form-schema'
 import { useCreateApplicationMutation } from '../hooks/use-create-application-mutation'
 import { useAssetsQuery } from '../hooks/use-assets-query'
 import { linkApplicationAssets } from '../api/link-application-assets'
@@ -13,40 +15,58 @@ import { STAGE_SELECT_OPTIONS, SOURCE_PLATFORM_OPTIONS } from '../constants/stag
 interface Props {
   open: boolean
   onClose: () => void
+  initialStep?: 'url' | 'preview' | 'direct'
+  initialPostingUrlDraft?: string
+  initialParsedPosting?: ParsedPostingResponse | null
+  initialSelectedAssetIds?: string[]
 }
 
-export function CreateApplicationDialog({ open, onClose }: Props) {
+export function CreateApplicationDialog({
+  open,
+  onClose,
+  initialStep = 'url',
+  initialPostingUrlDraft = '',
+  initialParsedPosting = null,
+  initialSelectedAssetIds = [],
+}: Props) {
+  const router = useRouter()
   const { mutateAsync, isPending } = useCreateApplicationMutation()
   const { data: assets = [] } = useAssetsQuery(open)
   const [error, setError] = useState<string | null>(null)
-  const [step, setStep] = useState<'url' | 'preview' | 'direct'>('url')
-  const [postingUrlDraft, setPostingUrlDraft] = useState('')
-  const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>([])
+  const [step, setStep] = useState<'url' | 'preview' | 'direct'>(initialStep)
+  const [postingUrlDraft, setPostingUrlDraft] = useState(initialPostingUrlDraft)
+  const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>(initialSelectedAssetIds)
   const [isParsing, setIsParsing] = useState(false)
-  const [parsedPosting, setParsedPosting] = useState<ParsedPostingResponse | null>(null)
+  const [parsedPosting, setParsedPosting] = useState<ParsedPostingResponse | null>(initialParsedPosting)
 
   const {
     register,
     handleSubmit,
     reset,
     setValue,
-    formState: { errors },
-  } = useForm<CreateApplicationFormValues>({
+    formState: { errors, isValid },
+  } = useForm<CreateApplicationFormInput, unknown, CreateApplicationFormValues>({
     resolver: zodResolver(createApplicationSchema),
+    mode: 'onChange',
     defaultValues: {
-      currentStage: 'planned',
+      companyName: initialParsedPosting?.companyName ?? '',
+      roleName: initialParsedPosting?.roleName ?? '',
+      currentStage: undefined,
+      deadlineAt: initialParsedPosting?.deadlineAt ?? '',
+      postingSummary: initialParsedPosting?.postingSummary ?? '',
+      postingUrl: initialParsedPosting?.sourceUrl ?? initialPostingUrlDraft,
       resultStatus: 'pending',
-      sourcePlatform: 'other',
+      sourcePlatform: initialParsedPosting?.sourcePlatform ?? undefined,
     },
   })
 
   const handleClose = () => {
     reset()
     setError(null)
-    setStep('url')
-    setPostingUrlDraft('')
-    setSelectedAssetIds([])
-    setParsedPosting(null)
+    setStep(initialStep)
+    setPostingUrlDraft(initialPostingUrlDraft)
+    setSelectedAssetIds(initialSelectedAssetIds)
+    setParsedPosting(initialParsedPosting)
     onClose()
   }
 
@@ -72,7 +92,10 @@ export function CreateApplicationDialog({ open, onClose }: Props) {
       if (selectedAssetIds.length > 0) {
         await linkApplicationAssets(created.data.id, selectedAssetIds)
       }
+      toast.success('지원이 저장되었어요')
       handleClose()
+      router.push('/applications')
+      router.refresh()
     } catch (e) {
       setError(e instanceof Error ? e.message : '저장에 실패했습니다.')
     }
@@ -270,15 +293,22 @@ export function CreateApplicationDialog({ open, onClose }: Props) {
 
             <div className="mb-3 grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1.5">
-                <label className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">지원 플랫폼</label>
+                <label htmlFor="create-source-platform" className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">
+                  지원 플랫폼 <span className="text-red-500">*</span>
+                </label>
                 <select
+                  id="create-source-platform"
                   {...register('sourcePlatform')}
                   className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
                 >
+                  <option value="">선택</option>
                   {SOURCE_PLATFORM_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>{o.label}</option>
                   ))}
                 </select>
+                {errors.sourcePlatform && (
+                  <p className="text-[12px] text-red-500">{errors.sourcePlatform.message}</p>
+                )}
               </div>
               <div className="flex flex-col gap-1.5">
                 <label className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">고용 형태</label>
@@ -327,15 +357,22 @@ export function CreateApplicationDialog({ open, onClose }: Props) {
 
             <div className="mb-3 grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1.5">
-                <label className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">현재 단계</label>
+                <label htmlFor="create-current-stage" className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">
+                  현재 단계 <span className="text-red-500">*</span>
+                </label>
                 <select
+                  id="create-current-stage"
                   {...register('currentStage')}
                   className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
                 >
+                  <option value="">선택</option>
                   {STAGE_SELECT_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>{o.label}</option>
                   ))}
                 </select>
+                {errors.currentStage && (
+                  <p className="text-[12px] text-red-500">{errors.currentStage.message}</p>
+                )}
               </div>
               <div className="flex flex-col gap-1.5">
                 <label className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">지원일</label>
@@ -358,7 +395,7 @@ export function CreateApplicationDialog({ open, onClose }: Props) {
 
               <p className="mb-2.5 text-[11.5px] font-bold uppercase tracking-[0.5px] text-[var(--color-text-tertiary)]">지원 자료 연결</p>
               <div className="mb-5">
-                <div className="mb-2 flex flex-wrap gap-1.5">
+                <div className="mb-2 flex max-h-[88px] flex-wrap gap-1.5 overflow-y-auto pr-1">
                   {selectedAssetIds.map((assetId) => {
                     const asset = assets.find((item) => item.id === assetId)
                     if (!asset) return null
@@ -427,7 +464,7 @@ export function CreateApplicationDialog({ open, onClose }: Props) {
               </button>
               <button
                 type="submit"
-                disabled={isPending}
+                disabled={isPending || !isValid}
                 className="h-9 rounded-[var(--radius)] bg-[var(--color-primary)] px-5 text-[13px] font-semibold text-white transition-colors hover:bg-[var(--color-primary-hover)] disabled:cursor-not-allowed disabled:opacity-70"
               >
                 {isPending ? '저장 중...' : '저장하기'}

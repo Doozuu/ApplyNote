@@ -18,7 +18,30 @@ export const APPLICATION_STAGES: ApplicationStage[] = [
   'rejected',
 ]
 
+export const SELECTABLE_APPLICATION_STAGES: ApplicationStage[] = APPLICATION_STAGES.filter(
+  (stage) => stage !== 'offer' && stage !== 'rejected',
+)
+
 export const ENDED_STAGES: ApplicationStage[] = ['offer', 'rejected']
+export const ENDED_RESULT_STATUSES: ResultStatus[] = ['passed', 'failed', 'cancelled']
+
+export function isEndedApplication(stage: ApplicationStage, resultStatus: ResultStatus) {
+  return ENDED_STAGES.includes(stage) || ENDED_RESULT_STATUSES.includes(resultStatus)
+}
+
+export function getStageDisplay(stage: ApplicationStage) {
+  if (stage === 'offer' || stage === 'rejected') {
+    return {
+      label: '전형 종료',
+      badgeClass: 'bg-[#F3F4F6] text-[#6B7280]',
+    }
+  }
+
+  return {
+    label: STAGE_LABELS[stage],
+    badgeClass: STAGE_BADGE_CLASSES[stage],
+  }
+}
 
 export const STAGE_LABELS: Record<ApplicationStage, string> = {
   planned: '지원 예정',
@@ -54,15 +77,9 @@ export const KANBAN_COLUMNS = [
     dotColor: '#8B5CF6',
   },
   {
-    id: 'offer',
-    label: '합격',
-    stages: ['offer'] as ApplicationStage[],
-    dotColor: '#059669',
-  },
-  {
     id: 'ended',
     label: '종료',
-    stages: ['rejected'] as ApplicationStage[],
+    stages: ['offer', 'rejected'] as ApplicationStage[],
     dotColor: '#9DA3AE',
   },
 ]

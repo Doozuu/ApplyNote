@@ -9,6 +9,13 @@ const { mockCreateMutateAsync, mockLinkApplicationAssets, mockParsePostingUrl } 
   mockParsePostingUrl: vi.fn(),
 }))
 
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({
+    push: vi.fn(),
+    refresh: vi.fn(),
+  }),
+}))
+
 vi.mock('../hooks/use-create-application-mutation', () => ({
   useCreateApplicationMutation: () => ({
     mutateAsync: mockCreateMutateAsync,
@@ -99,6 +106,8 @@ describe('CreateApplicationDialog', () => {
     await user.click(screen.getByRole('button', { name: '직접 입력하기' }))
     await user.type(screen.getByLabelText(/회사명/), '카카오')
     await user.type(screen.getByLabelText(/직무명/), '백엔드 개발자')
+    await user.selectOptions(screen.getByLabelText(/지원 플랫폼/), 'wanted')
+    await user.selectOptions(screen.getByLabelText(/현재 단계/), 'applied')
     await user.click(screen.getByRole('button', { name: '이력서.pdf' }))
     await user.click(screen.getByRole('button', { name: '저장하기' }))
 

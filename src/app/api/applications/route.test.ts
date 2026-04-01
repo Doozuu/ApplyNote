@@ -245,7 +245,12 @@ describe('POST /api/applications', () => {
     const req = new NextRequest('http://localhost:3000/api/applications', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ companyName: '네이버', roleName: 'Frontend Engineer' }),
+      body: JSON.stringify({
+        companyName: '네이버',
+        roleName: 'Frontend Engineer',
+        sourcePlatform: 'wanted',
+        currentStage: 'applied',
+      }),
     })
     const res = await POST(req)
     const body = await res.json()

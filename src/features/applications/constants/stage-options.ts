@@ -1,9 +1,9 @@
-import { STAGE_LABELS, SOURCE_PLATFORM_LABELS, COMPANY_GROUP_LABELS } from '@/constants/application-stage'
+import { SELECTABLE_APPLICATION_STAGES, STAGE_LABELS, SOURCE_PLATFORM_LABELS, COMPANY_GROUP_LABELS } from '@/constants/application-stage'
 import type { ApplicationStage, SourcePlatform, CompanyGroup } from '@/constants/application-stage'
 
-export const STAGE_SELECT_OPTIONS = Object.entries(STAGE_LABELS).map(([value, label]) => ({
-  value: value as ApplicationStage,
-  label,
+export const STAGE_SELECT_OPTIONS = SELECTABLE_APPLICATION_STAGES.map((value) => ({
+  value,
+  label: STAGE_LABELS[value],
 }))
 
 export const SOURCE_PLATFORM_OPTIONS = Object.entries(SOURCE_PLATFORM_LABELS).map(([value, label]) => ({
