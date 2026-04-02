@@ -8,5 +8,6 @@ export function useDashboardOverviewQuery() {
   return useQuery({
     queryKey: queryKeys.dashboard.overview,
     queryFn: getDashboardOverview,
+    staleTime: 2 * 60 * 1000,
   })
 }

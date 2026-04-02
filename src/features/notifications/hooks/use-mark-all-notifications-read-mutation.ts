@@ -1,8 +1,9 @@
 'use client'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { queryKeys } from '@/lib/query/query-keys'
 import { markAllNotificationsRead } from '../api/mark-all-notifications-read'
-import type { NotificationsResponse } from '../types'
+import type { NotificationsResponse, NotificationsUnreadCountResponse } from '../types'
 
 export function useMarkAllNotificationsReadMutation() {
   const queryClient = useQueryClient()
@@ -13,7 +14,7 @@ export function useMarkAllNotificationsReadMutation() {
       const now = new Date().toISOString()
 
       queryClient.setQueriesData<NotificationsResponse>(
-        { queryKey: ['notifications'] },
+        { queryKey: queryKeys.notifications.all },
         (previous) => {
           if (!previous) {
             return previous
@@ -29,7 +30,12 @@ export function useMarkAllNotificationsReadMutation() {
         },
       )
 
-      queryClient.invalidateQueries({ queryKey: ['notifications'] })
+      queryClient.setQueryData<NotificationsUnreadCountResponse>(
+        queryKeys.notifications.unreadCount,
+        { unreadCount: 0 },
+      )
+
+      queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all })
     },
   })
 }

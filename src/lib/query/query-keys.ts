@@ -21,8 +21,12 @@ export const queryKeys = {
     stages: ['analytics', 'stages'] as const,
     monthlyTrend: ['analytics', 'monthly-trend'] as const,
   },
-  notifications: (params?: { unreadOnly?: boolean; page?: number }) =>
-    ['notifications', params] as const,
+  notifications: {
+    all: ['notifications'] as const,
+    list: (params?: { unreadOnly?: boolean; page?: number; pageSize?: number; sync?: boolean }) =>
+      ['notifications', 'list', params] as const,
+    unreadCount: ['notifications', 'unread-count'] as const,
+  },
   assets: {
     all: ['assets'] as const,
     list: (params?: { type?: string; q?: string; sortBy?: string; order?: string }) =>

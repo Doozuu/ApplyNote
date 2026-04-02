@@ -20,3 +20,7 @@ export interface NotificationsResponse {
     total: number
   }
 }
+
+export interface NotificationsUnreadCountResponse {
+  unreadCount: number
+}

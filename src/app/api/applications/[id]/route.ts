@@ -88,11 +88,22 @@ export async function GET(request: NextRequest, context: RouteContext) {
     )
   }
 
-  const { data: histories } = await supabase
-    .from('application_stage_histories')
-    .select('id, previous_stage, next_stage, memo, changed_at')
-    .eq('application_id', id)
-    .order('changed_at', { ascending: false })
+  const [{ data: histories }, { data: assetLinks }, { data: scheduleEvents }] = await Promise.all([
+    supabase
+      .from('application_stage_histories')
+      .select('id, previous_stage, next_stage, memo, changed_at')
+      .eq('application_id', id)
+      .order('changed_at', { ascending: false }),
+    supabase
+      .from('application_asset_links')
+      .select('id, usage_type, created_at, assets(id, title, type, external_url, file_url)')
+      .eq('application_id', id),
+    supabase
+      .from('schedule_events')
+      .select('id, title, type, start_at, end_at, description, status, all_day, stage')
+      .eq('application_id', id)
+      .order('start_at', { ascending: true }),
+  ])
 
   const stageHistories = (histories ?? []).map((h) => ({
     id: h.id,
@@ -101,17 +112,6 @@ export async function GET(request: NextRequest, context: RouteContext) {
     memo: h.memo,
     changedAt: h.changed_at,
   }))
-
-  const { data: assetLinks } = await supabase
-    .from('application_asset_links')
-    .select('id, usage_type, created_at, assets(id, title, type, external_url, file_url)')
-    .eq('application_id', id)
-
-  const { data: scheduleEvents } = await supabase
-    .from('schedule_events')
-    .select('id, title, type, start_at, end_at, description, status, all_day, stage')
-    .eq('application_id', id)
-    .order('start_at', { ascending: true })
 
   return NextResponse.json({
     success: true,

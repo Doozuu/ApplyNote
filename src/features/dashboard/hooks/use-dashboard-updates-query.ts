@@ -8,5 +8,6 @@ export function useDashboardUpdatesQuery(limit = 6) {
   return useQuery({
     queryKey: queryKeys.dashboard.updates(limit),
     queryFn: () => getDashboardUpdates(limit),
+    staleTime: 2 * 60 * 1000,
   })
 }
