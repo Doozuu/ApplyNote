@@ -116,7 +116,7 @@ export function AnalyticsPage() {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col overflow-auto bg-[var(--color-surface)]">
-      <div className="sticky top-0 z-40 flex h-[64px] items-center gap-2.5 border-b border-[var(--color-border-subtle)] bg-white px-4 md:px-8">
+      <div className="flex h-auto shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] bg-white px-4 py-3 md:h-[64px] md:px-8 md:py-0">
         <MobileSidebarToggle />
         <div className="flex-1 text-[15px] font-semibold text-[var(--color-text-primary)]">분석</div>
         <NotificationBell />
