@@ -140,6 +140,19 @@ export function AppSidebar({ userName, userEmail, mobile = false, onNavigate }: 
             </span>
             <span>설정</span>
           </Link>
+          <a
+            href="mailto:applynoteapp@gmail.com"
+            onClick={onNavigate}
+            className="mb-px flex items-center gap-[9px] rounded-[var(--radius)] px-[10px] py-2 text-[13.5px] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-text-primary)]"
+          >
+            <span className="h-4 w-4 shrink-0 opacity-70">
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <rect x="2" y="3" width="12" height="10" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
+                <path d="M3 5l5 4 5-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+            <span>문의하기</span>
+          </a>
         </div>
       </nav>
 

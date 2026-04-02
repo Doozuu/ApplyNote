@@ -37,6 +37,23 @@ const FILTER_RESULT_OPTIONS: Array<{ value: ResultStatus; label: string }> = (
   label,
 }))
 
+function getResponsivePageSize() {
+  if (typeof window === 'undefined') return 10
+
+  const height = window.innerHeight
+  const isMobile = window.innerWidth < 768
+
+  if (isMobile) {
+    if (height < 760) return 5
+    if (height < 900) return 6
+    return 7
+  }
+
+  if (height < 900) return 10
+  if (height < 1080) return 12
+  return 14
+}
+
 export function ApplicationsPage() {
   const router = useRouter()
   const pathname = usePathname()
@@ -61,6 +78,7 @@ export function ApplicationsPage() {
   const [roleFilter, setRoleFilter] = useState('')
   const [selectedStages, setSelectedStages] = useState<ApplicationStage[]>([])
   const [selectedResults, setSelectedResults] = useState<ResultStatus[]>([])
+  const [pageSize, setPageSize] = useState(10)
   const filterWrapRef = useRef<HTMLDivElement>(null)
 
   // Read filter state from URL
@@ -86,7 +104,7 @@ export function ApplicationsPage() {
     sortBy,
     order,
     page,
-    pageSize: 20,
+    pageSize,
   }
 
   const { data, isLoading, isError } = useApplicationsQuery(params)
@@ -114,6 +132,20 @@ export function ApplicationsPage() {
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [filterOpen])
+
+  useEffect(() => {
+    const updatePageSize = () => {
+      setPageSize((prev) => {
+        const next = getResponsivePageSize()
+        return prev === next ? prev : next
+      })
+    }
+
+    updatePageSize()
+    window.addEventListener('resize', updatePageSize)
+
+    return () => window.removeEventListener('resize', updatePageSize)
+  }, [])
 
   const updateParam = useCallback((key: string, value: string | null) => {
     const next = new URLSearchParams(searchParams.toString())
@@ -219,8 +251,9 @@ export function ApplicationsPage() {
   }
 
   const total = data?.meta.total ?? 0
+  const currentPageSize = data?.meta.pageSize ?? pageSize
   const items = data?.items ?? []
-  const totalPages = Math.max(1, Math.ceil(total / 20))
+  const totalPages = Math.max(1, Math.ceil(total / currentPageSize))
 
   return (
     <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
@@ -468,9 +501,9 @@ export function ApplicationsPage() {
       </div>
 
       {/* Content */}
-      <div className="flex flex-1 flex-col overflow-auto bg-white">
+      <div className="flex min-h-0 flex-1 flex-col bg-white">
         {isLoading ? (
-          <div className="flex flex-1 flex-col p-4 md:p-6">
+          <div className="flex min-h-0 flex-1 flex-col overflow-auto p-4 md:p-6">
             <div className="rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-white">
               <div className="grid grid-cols-[1.2fr_1.2fr_0.8fr_0.8fr_0.8fr_56px] gap-4 border-b border-[var(--color-border-subtle)] px-5 py-3">
                 {Array.from({ length: 6 }).map((_, index) => (
@@ -496,15 +529,17 @@ export function ApplicationsPage() {
             <p className="text-[13.5px] text-[var(--color-text-secondary)]">데이터를 불러오는 데 실패했습니다.</p>
           </div>
         ) : (
-          <ApplicationsTable
-            items={items}
-            onStageClick={handleStageClick}
-            onResultClick={handleResultClick}
-            onDeleteClick={handleDeleteClick}
-          />
+          <div className="min-h-0 flex-1 overflow-auto">
+            <ApplicationsTable
+              items={items}
+              onStageClick={handleStageClick}
+              onResultClick={handleResultClick}
+              onDeleteClick={handleDeleteClick}
+            />
+          </div>
         )}
-        {!isLoading && !isError && total > 20 ? (
-          <div className="flex items-center justify-end gap-2 border-t border-[var(--color-border-subtle)] px-4 py-4 md:px-7">
+        {!isLoading && !isError && total > currentPageSize ? (
+          <div className="mt-auto flex shrink-0 items-center justify-center gap-2 bg-white px-4 py-4 md:justify-end md:px-7">
             <button
               type="button"
               onClick={() => updateParam('page', page > 1 ? String(page - 1) : '1')}
