@@ -340,6 +340,44 @@ describe('MaterialsPage', () => {
     })
   })
 
+  it('prevents duplicate upload requests while an asset is being created', async () => {
+    const user = userEvent.setup()
+    let resolveUpload: ((path: string) => void) | undefined
+    mockUploadAssetFile.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveUpload = resolve
+        }),
+    )
+    mockCreateAssetMutateAsync.mockResolvedValue({ success: true })
+
+    render(<MaterialsPage />)
+
+    await user.click(screen.getByRole('button', { name: '새 자료 추가' }))
+    await user.upload(screen.getByLabelText('파일 업로드 입력'), new File(['resume'], 'resume.pdf', { type: 'application/pdf' }))
+    await user.clear(screen.getByLabelText('자료 이름'))
+    await user.type(screen.getByLabelText('자료 이름'), '중복 방지 테스트')
+
+    const saveButton = screen.getByRole('button', { name: '저장' })
+    await user.click(saveButton)
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: '저장 중...' })).toBeDisabled()
+    })
+
+    await user.click(screen.getByRole('button', { name: '저장 중...' }))
+
+    expect(mockUploadAssetFile).toHaveBeenCalledTimes(1)
+
+    if (resolveUpload) {
+      resolveUpload('user-123/123456789-resume.pdf')
+    }
+
+    await waitFor(() => {
+      expect(mockCreateAssetMutateAsync).toHaveBeenCalledTimes(1)
+    })
+  })
+
   it('creates cover letter items in write mode', async () => {
     const user = userEvent.setup()
     mockCreateAssetMutateAsync.mockResolvedValue({ success: true })

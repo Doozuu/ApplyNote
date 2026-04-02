@@ -193,30 +193,30 @@ export default function Home() {
           </div>
         </nav>
 
-      <section className="overflow-hidden bg-white px-0 py-[100px] pb-20">
-        <div className="mx-auto grid max-w-[var(--max-width-landing)] grid-cols-2 items-center gap-[72px] px-10">
-          <div>
+      <section className="overflow-hidden bg-white px-0 py-16 pb-14 md:py-[100px] md:pb-20">
+        <div className="mx-auto grid max-w-[var(--max-width-landing)] grid-cols-1 items-center gap-12 px-5 md:grid-cols-2 md:gap-[72px] md:px-10">
+          <div className="text-center md:text-left">
             <span className="mb-5 inline-block rounded-full bg-[var(--color-primary-soft)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--color-primary)]">
               취업 지원 관리 도구
             </span>
-            <h1 className="mb-5 text-[50px] leading-[1.12] font-bold tracking-[-0.03em] text-[var(--color-text-primary)]">
+            <h1 className="mb-5 text-[36px] leading-[1.12] font-bold tracking-[-0.03em] text-[var(--color-text-primary)] md:text-[50px]">
               흩어진 지원 정보를
               <br />
               <span className="text-[var(--color-primary)]">한 곳에서</span> 정리하세요
             </h1>
-            <p className="mb-9 max-w-[440px] text-[17px] leading-[1.7] text-[var(--color-text-secondary)]">
+            <p className="mx-auto mb-9 max-w-[440px] text-[15px] leading-[1.7] text-[var(--color-text-secondary)] md:mx-0 md:text-[17px]">
               공고 URL 하나로 회사, 직무, 마감일이 자동으로 채워집니다. 일정과 자료까지 한 흐름에서 관리하세요.
             </p>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center justify-center gap-3 md:justify-start">
               <Link href="/login" className="inline-flex h-11 items-center rounded-[var(--radius)] bg-[var(--color-primary)] px-[22px] text-[14px] font-semibold text-white transition-colors hover:bg-[var(--color-primary-hover)]">
                 시작하기 →
               </Link>
             </div>
           </div>
 
-          <div className="relative">
-            <div className="absolute right-[-60px] top-[-40px] h-[480px] w-[480px] rounded-full bg-[var(--color-primary-soft)] opacity-50" />
-            <div className="relative z-10 overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-subtle)] bg-white shadow-[0_4px_32px_rgba(0,0,0,0.08),0_1px_4px_rgba(0,0,0,0.04)]">
+          <div className="relative flex flex-col items-center gap-4 md:block">
+            <div className="hidden md:absolute md:right-[-60px] md:top-[-40px] md:block md:h-[480px] md:w-[480px] md:rounded-full md:bg-[var(--color-primary-soft)] md:opacity-50" />
+            <div className="relative z-10 w-full max-w-[560px] overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-subtle)] bg-white shadow-[0_4px_32px_rgba(0,0,0,0.08),0_1px_4px_rgba(0,0,0,0.04)]">
               <DemoImage
                 src="/landing/hero.png"
                 alt="ApplyNote 데모"
@@ -224,6 +224,7 @@ export default function Home() {
                 minHeight="min-h-[260px]"
               />
             </div>
+            <div className="h-24 w-24 rounded-full bg-[var(--color-primary-soft)] opacity-70 md:hidden" />
           </div>
         </div>
       </section>

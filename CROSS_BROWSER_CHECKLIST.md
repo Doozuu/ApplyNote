@@ -92,7 +92,6 @@
 - `Google` for Google OAuth users.
 - `이메일 링크` for magic link users.
 - Name edit/save works correctly.
-- Job profile modal opens and saves correctly.
 - Dashboard guide reset works correctly.
 - Logout works correctly.
 - Account deletion works correctly when the service role key is configured.
@@ -188,7 +187,7 @@
 ### 7. Settings And Account Actions
 
 - Verify actual login provider label.
-- Edit name and job profile.
+- Edit name.
 - Reset dashboard guide visibility.
 - Test logout.
 - Test account deletion in an environment where `SUPABASE_SERVICE_ROLE_KEY` is configured.
@@ -199,9 +198,12 @@
 - login
 - onboarding
 - applications list
+- application detail
 - calendar
 - materials modal
 - settings
+- Repeat the same flows on Android Chrome.
+- Check both `390px` and `430px` widths for wrapped controls, pagination placement, and modal body scrolling.
 
 ### 9. Final Accessibility Pass
 

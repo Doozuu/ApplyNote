@@ -28,7 +28,94 @@ export function ApplicationsTable({ items, onStageClick, onResultClick, onDelete
   }
 
   return (
-    <div className="overflow-auto">
+    <>
+      <div className="flex flex-col gap-3 p-4 md:hidden">
+        {items.map((item) => (
+          <article
+            key={item.id}
+            className="rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-white p-4 shadow-[0_1px_4px_rgba(15,17,23,0.04)]"
+          >
+            <Link href={`/applications/${item.id}`} className="flex items-start gap-3 no-underline">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[var(--color-border-subtle)] bg-[var(--color-surface-alt)] text-[12px] font-bold text-[var(--color-text-secondary)]">
+                {item.companyInitial}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[14px] font-semibold text-[var(--color-text-primary)]">{item.companyName}</p>
+                <p className="mt-0.5 truncate text-[12.5px] text-[var(--color-text-secondary)]">{item.roleName}</p>
+              </div>
+            </Link>
+
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault()
+                  onStageClick?.(item.id, item.currentStage, e)
+                }}
+                className={`inline-flex cursor-pointer items-center gap-1 rounded-[6px] px-2.5 py-1 text-[12px] font-semibold transition-all hover:brightness-95 ${item.stageBadgeClass}`}
+              >
+                {item.stageLabel}
+                <svg width="8" height="8" viewBox="0 0 8 8" fill="none" className="opacity-50">
+                  <path d="M1 2.5L4 5.5L7 2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  onResultClick?.(item.id, item.resultStatus, e)
+                }}
+                className={`inline-flex cursor-pointer items-center gap-1 rounded-[6px] px-2 py-0.5 text-[12px] font-medium transition-all hover:brightness-95 ${item.resultBadgeClass}`}
+              >
+                {item.resultLabel}
+                <svg width="8" height="8" viewBox="0 0 8 8" fill="none" className="opacity-50">
+                  <path d="M1 2.5L4 5.5L7 2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </button>
+            </div>
+
+            <div className="mt-3 grid grid-cols-2 gap-3 text-[12px]">
+              <div>
+                <div className="mb-1 text-[11px] font-semibold uppercase tracking-[0.3px] text-[var(--color-text-tertiary)]">마감일</div>
+                {item.deadlineAt ? (
+                  <div className="flex flex-wrap items-center gap-1.5 text-[var(--color-text-secondary)]">
+                    <span>{item.deadlineLabel}</span>
+                    {item.ddayLabel ? (
+                      <span className={`rounded-[4px] px-1.5 py-0.5 text-[11px] font-semibold ${item.ddayClass}`}>
+                        {item.ddayLabel}
+                      </span>
+                    ) : null}
+                  </div>
+                ) : (
+                  <span className="text-[var(--color-text-tertiary)]">—</span>
+                )}
+              </div>
+              <div>
+                <div className="mb-1 text-[11px] font-semibold uppercase tracking-[0.3px] text-[var(--color-text-tertiary)]">수정일</div>
+                <div className="text-[var(--color-text-secondary)]">{item.updatedLabel}</div>
+              </div>
+            </div>
+
+            <div className="mt-4 flex justify-end">
+              <button
+                type="button"
+                aria-label={`${item.companyName} 삭제`}
+                onClick={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  onDeleteClick?.(item.id)
+                }}
+                className="flex h-8 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-border)] px-3 text-[12px] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-alt)] hover:text-[var(--color-destructive)]"
+              >
+                삭제
+              </button>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <div className="hidden overflow-auto md:block">
       <table className="w-full border-collapse">
         <thead>
           <tr>
@@ -149,6 +236,7 @@ export function ApplicationsTable({ items, onStageClick, onResultClick, onDelete
           ))}
         </tbody>
       </table>
-    </div>
+      </div>
+    </>
   )
 }

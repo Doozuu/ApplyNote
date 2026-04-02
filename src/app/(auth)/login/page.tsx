@@ -6,7 +6,7 @@ import { AuthForm } from '@/features/auth/components/auth-form'
 import { LoginNotifications } from '@/features/auth/components/login-notifications'
 
 interface Props {
-  searchParams: Promise<{ error?: string; merged?: string }>
+  searchParams: Promise<{ error?: string }>
 }
 
 export default async function LoginPage({ searchParams }: Props) {
@@ -19,7 +19,7 @@ export default async function LoginPage({ searchParams }: Props) {
     redirect('/dashboard')
   }
 
-  const { error, merged } = await searchParams
+  const { error } = await searchParams
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[var(--color-surface)] px-4 pt-14">
@@ -31,7 +31,7 @@ export default async function LoginPage({ searchParams }: Props) {
       </header>
 
       {/* 에러 배너 / 계정 연결 토스트 */}
-      <LoginNotifications error={error} merged={merged} />
+      <LoginNotifications error={error} />
 
       {/* Auth card */}
       <div className="w-[440px] rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-white p-10 shadow-[0_4px_32px_rgba(0,0,0,0.06),0_1px_4px_rgba(0,0,0,0.04)]">

@@ -510,8 +510,6 @@ export type Database = {
           has_seen_dashboard_guide: boolean
           id: string
           name: string | null
-          target_industries: string[]
-          target_roles: string[]
           updated_at: string
         }
         Insert: {
@@ -521,8 +519,6 @@ export type Database = {
           has_seen_dashboard_guide?: boolean
           id: string
           name?: string | null
-          target_industries?: string[]
-          target_roles?: string[]
           updated_at?: string
         }
         Update: {
@@ -532,8 +528,6 @@ export type Database = {
           has_seen_dashboard_guide?: boolean
           id?: string
           name?: string | null
-          target_industries?: string[]
-          target_roles?: string[]
           updated_at?: string
         }
         Relationships: []

@@ -93,7 +93,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
 
   if (error || !asset) {
     return NextResponse.json(
-      { success: false, error: { code: 'INTERNAL_ERROR', message: error?.message ?? 'Failed to duplicate asset' } },
+      { success: false, error: { code: 'INTERNAL_ERROR', message: '자료를 복제하지 못했습니다.' } },
       { status: 500 },
     )
   }

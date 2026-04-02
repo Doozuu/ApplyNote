@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server'
+import { isIP } from 'node:net'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import type { SourcePlatform } from '@/constants/application-stage'
@@ -6,6 +7,43 @@ import type { SourcePlatform } from '@/constants/application-stage'
 const parsePostingSchema = z.object({
   sourceUrl: z.string().url('올바른 URL을 입력해주세요'),
 })
+
+const SAMPLE_POSTINGS: Record<
+  string,
+  {
+    companyName: string
+    roleName: string
+    postingTitle: string
+    postingSummary: string
+    deadlineAt: string
+    sourcePlatform: SourcePlatform
+  }
+> = {
+  'sample://kakao-backend': {
+    companyName: '카카오',
+    roleName: '백엔드 개발자',
+    postingTitle: '카카오 | 백엔드 개발자',
+    postingSummary: '대규모 트래픽 환경에서 서비스 백엔드 API와 데이터 파이프라인을 설계하고 운영합니다.',
+    deadlineAt: '2026-05-30',
+    sourcePlatform: 'company_site',
+  },
+  'sample://naver-frontend': {
+    companyName: '네이버',
+    roleName: '프론트엔드 개발자',
+    postingTitle: '네이버 | 프론트엔드 개발자',
+    postingSummary: '사용자 경험 중심의 웹 인터페이스를 개발하고 성능 개선과 디자인 시스템 운영을 담당합니다.',
+    deadlineAt: '2026-06-07',
+    sourcePlatform: 'company_site',
+  },
+  'sample://daangn-design': {
+    companyName: '당근',
+    roleName: '프로덕트 디자이너',
+    postingTitle: '당근 | 프로덕트 디자이너',
+    postingSummary: '지역 기반 서비스의 핵심 사용자 흐름을 설계하고 제품 실험을 통해 UX를 개선합니다.',
+    deadlineAt: '2026-06-14',
+    sourcePlatform: 'company_site',
+  },
+}
 
 function extractMetaContent(html: string, key: string) {
   const propertyRegex = new RegExp(`<meta[^>]+property=["']${key}["'][^>]+content=["']([^"']+)["'][^>]*>`, 'i')
@@ -57,6 +95,70 @@ function extractDeadlineAt(html: string) {
   return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
 }
 
+function isPrivateIpv4(hostname: string) {
+  if (hostname === '0.0.0.0') {
+    return true
+  }
+
+  const parts = hostname.split('.').map((part) => Number(part))
+  if (parts.length !== 4 || parts.some((part) => Number.isNaN(part))) {
+    return false
+  }
+
+  const [a, b] = parts
+
+  if (a === 10 || a === 127) {
+    return true
+  }
+
+  if (a === 169 && b === 254) {
+    return true
+  }
+
+  if (a === 172 && b >= 16 && b <= 31) {
+    return true
+  }
+
+  if (a === 192 && b === 168) {
+    return true
+  }
+
+  return false
+}
+
+function isPrivateIpv6(hostname: string) {
+  const normalized = hostname.toLowerCase()
+
+  return (
+    normalized === '::1' ||
+    normalized === '::' ||
+    normalized.startsWith('fc') ||
+    normalized.startsWith('fd') ||
+    normalized.startsWith('fe80:')
+  )
+}
+
+function validateFetchableSourceUrl(sourceUrl: string) {
+  const url = new URL(sourceUrl)
+  const protocol = url.protocol.toLowerCase()
+  const hostname = url.hostname.toLowerCase()
+
+  if (!['http:', 'https:'].includes(protocol)) {
+    return 'http 또는 https 주소만 사용할 수 있습니다.'
+  }
+
+  if (hostname === 'localhost' || hostname.endsWith('.localhost') || hostname.endsWith('.local')) {
+    return '내부 네트워크 주소는 사용할 수 없습니다.'
+  }
+
+  const ipVersion = isIP(hostname)
+  if ((ipVersion === 4 && isPrivateIpv4(hostname)) || (ipVersion === 6 && isPrivateIpv6(hostname))) {
+    return '내부 네트워크 주소는 사용할 수 없습니다.'
+  }
+
+  return null
+}
+
 export async function POST(request: NextRequest) {
   const supabase = await createClient()
   const {
@@ -90,6 +192,43 @@ export async function POST(request: NextRequest) {
   }
 
   const sourceUrl = parsed.data.sourceUrl
+
+  const samplePosting = SAMPLE_POSTINGS[sourceUrl]
+
+  if (samplePosting) {
+    await supabase.from('posting_parse_results').insert({
+      user_id: user.id,
+      source_url: sourceUrl,
+      parsed_company_name: samplePosting.companyName,
+      parsed_role_name: samplePosting.roleName,
+      parsed_summary: samplePosting.postingSummary,
+      parsed_deadline_at: samplePosting.deadlineAt,
+      parser_name: 'sample-parser',
+    })
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        sourceUrl,
+        companyName: samplePosting.companyName,
+        roleName: samplePosting.roleName,
+        postingTitle: samplePosting.postingTitle,
+        postingSummary: samplePosting.postingSummary,
+        deadlineAt: samplePosting.deadlineAt,
+        sourcePlatform: samplePosting.sourcePlatform,
+        parserName: 'sample-parser',
+      },
+    })
+  }
+
+  const blockedReason = validateFetchableSourceUrl(sourceUrl)
+
+  if (blockedReason) {
+    return NextResponse.json(
+      { success: false, error: { code: 'VALIDATION_ERROR', message: blockedReason } },
+      { status: 400 },
+    )
+  }
 
   let html: string
   try {

@@ -7,6 +7,8 @@ import { differenceInCalendarDays, format, isToday, parseISO } from 'date-fns'
 import { ko } from 'date-fns/locale'
 import { CreateApplicationDialog } from '@/features/applications/components/create-application-dialog'
 import { NotificationBell } from '@/features/notifications/components/notification-bell'
+import { MobileSidebarToggle } from '@/components/layout/mobile-sidebar-toggle'
+import { useEscapeClose } from '@/hooks/use-escape-close'
 import { useDashboardOverviewQuery } from '../hooks/use-dashboard-overview-query'
 import { useDashboardTodayQuery } from '../hooks/use-dashboard-today-query'
 import { useDashboardUpdatesQuery } from '../hooks/use-dashboard-updates-query'
@@ -226,6 +228,9 @@ export function DashboardPage({ userName, hasSeenDashboardGuide }: Props) {
     setIsGuideOpen(false)
   }
 
+  useEscapeClose(isGuideOpen, handleCloseGuide)
+  useEscapeClose(isActivityPanelOpen, () => setIsActivityPanelOpen(false))
+
   function handleNextGuide() {
     if (guideStep < guideSteps.length - 1) {
       setGuideStep((prev) => prev + 1)
@@ -242,7 +247,8 @@ export function DashboardPage({ userName, hasSeenDashboardGuide }: Props) {
 
   return (
     <>
-      <div className="sticky top-0 z-40 flex h-[var(--height-topbar)] items-center gap-3 border-b border-[var(--color-border-subtle)] bg-white px-8">
+      <div className="sticky top-0 z-40 flex h-auto flex-wrap items-center gap-2.5 border-b border-[var(--color-border-subtle)] bg-white px-4 py-3 md:h-[var(--height-topbar)] md:flex-nowrap md:px-8 md:py-0">
+        <MobileSidebarToggle />
         <div className="flex-1 text-[15px] font-semibold text-[var(--color-text-primary)]">대시보드</div>
         <NotificationBell />
 
@@ -256,7 +262,7 @@ export function DashboardPage({ userName, hasSeenDashboardGuide }: Props) {
         </button>
       </div>
 
-      <div className="min-w-0 flex-1 overflow-auto px-8 py-8">
+      <div className="min-w-0 flex-1 overflow-auto px-4 py-4 md:px-8 md:py-8">
         <div className="max-w-[1100px]">
           {isError ? (
             <div className="mb-7 rounded-[var(--radius-xl)] border border-[var(--color-border-subtle)] bg-white px-6 py-10 text-center">
@@ -265,7 +271,7 @@ export function DashboardPage({ userName, hasSeenDashboardGuide }: Props) {
             </div>
           ) : null}
 
-          <div className="mb-7 flex items-end justify-between">
+          <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
             <div>
               <div className="text-[22px] font-bold tracking-[-0.4px] text-[var(--color-text-primary)]">
                 안녕하세요, {userName}님
@@ -288,7 +294,7 @@ export function DashboardPage({ userName, hasSeenDashboardGuide }: Props) {
 
           {!isError ? (
             <>
-          <div className="mb-7 grid grid-cols-3 gap-[14px]">
+          <div className="mb-7 grid grid-cols-1 gap-[14px] md:grid-cols-3">
             <div className="flex flex-col gap-2 rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-white px-[22px] py-5">
               <div className="text-[12px] font-medium text-[var(--color-text-tertiary)]">진행 중 지원</div>
               <div className="text-[30px] leading-none font-bold tracking-[-0.8px] text-[var(--color-primary)]">{overview?.activeApplications ?? 0}</div>
@@ -312,7 +318,7 @@ export function DashboardPage({ userName, hasSeenDashboardGuide }: Props) {
             </div>
           </div>
 
-          <div className="grid grid-cols-[1fr_360px] gap-5">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_360px]">
             <div className="flex flex-col gap-5">
               <section className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-white">
                 <div className="flex items-center justify-between border-b border-[var(--color-border-subtle)] px-5 py-4">
@@ -452,7 +458,7 @@ export function DashboardPage({ userName, hasSeenDashboardGuide }: Props) {
       {isActivityPanelOpen ? (
         <>
           <button type="button" className="fixed inset-0 z-[899] bg-transparent" onClick={() => setIsActivityPanelOpen(false)} />
-          <div className="fixed top-0 right-0 z-[900] flex h-screen w-[360px] flex-col border-l border-[var(--color-border)] bg-white shadow-[-4px_0_24px_rgba(0,0,0,0.08)]">
+          <div className="fixed top-0 right-0 z-[900] flex h-screen w-full flex-col border-l border-[var(--color-border)] bg-white shadow-[-4px_0_24px_rgba(0,0,0,0.08)] md:w-[360px]">
             <div className="flex h-14 items-center justify-between border-b border-[var(--color-border)] px-5">
               <div className="text-[14px] font-semibold text-[var(--color-text-primary)]">최근 활동</div>
               <button type="button" onClick={() => setIsActivityPanelOpen(false)} className="flex h-7 w-7 items-center justify-center rounded-[5px] text-[18px] text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface)] hover:text-[var(--color-text-primary)]">
@@ -483,7 +489,7 @@ export function DashboardPage({ userName, hasSeenDashboardGuide }: Props) {
 
       {isGuideOpen ? (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-[rgba(15,17,23,0.5)] backdrop-blur-[4px]">
-          <div className="relative w-[520px] rounded-[var(--radius-xl)] bg-white px-10 pt-9 pb-8 shadow-[0_24px_64px_rgba(0,0,0,0.18),0_4px_16px_rgba(0,0,0,0.08)]">
+          <div className="relative flex h-[100dvh] w-full flex-col rounded-none bg-white px-4 pt-8 pb-6 shadow-[0_24px_64px_rgba(0,0,0,0.18),0_4px_16px_rgba(0,0,0,0.08)] md:h-auto md:w-[520px] md:rounded-[var(--radius-xl)] md:px-10 md:pt-9 md:pb-8">
             <button type="button" onClick={handleCloseGuide} className="absolute top-4 right-4 flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-[18px] text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface)] hover:text-[var(--color-text-secondary)]">
               ×
             </button>
@@ -494,7 +500,7 @@ export function DashboardPage({ userName, hasSeenDashboardGuide }: Props) {
               ))}
             </div>
 
-            <div className="min-h-[160px]">
+            <div className="min-h-[160px] flex-1">
               <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-[var(--radius-lg)] text-[22px]" style={{ background: guideSteps[guideStep].iconBg }}>
                 {guideSteps[guideStep].icon}
               </div>

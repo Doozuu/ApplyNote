@@ -5,12 +5,20 @@ import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
+import { useEscapeClose } from '@/hooks/use-escape-close'
+import { ResponsiveModal, ResponsiveModalBody, ResponsiveModalFooter, ResponsiveModalHeader } from '@/components/common/responsive-modal'
 import { createApplicationSchema, type CreateApplicationFormInput, type CreateApplicationFormValues } from '../schemas/application-form-schema'
 import { useCreateApplicationMutation } from '../hooks/use-create-application-mutation'
 import { useAssetsQuery } from '../hooks/use-assets-query'
 import { linkApplicationAssets } from '../api/link-application-assets'
 import { parsePostingUrl, type ParsedPostingResponse } from '../api/parse-posting-url'
 import { STAGE_SELECT_OPTIONS, SOURCE_PLATFORM_OPTIONS } from '../constants/stage-options'
+
+const SAMPLE_POSTING_LINKS = [
+  { label: '카카오 백엔드', url: 'sample://kakao-backend' },
+  { label: '네이버 프론트엔드', url: 'sample://naver-frontend' },
+  { label: '당근 프로덕트 디자이너', url: 'sample://daangn-design' },
+] as const
 
 interface Props {
   open: boolean
@@ -72,6 +80,8 @@ export function CreateApplicationDialog({
     onClose()
   }
 
+  useEscapeClose(open, handleClose)
+
   const onSubmit = async (values: CreateApplicationFormValues) => {
     try {
       setError(null)
@@ -108,11 +118,12 @@ export function CreateApplicationDialog({
     setStep('direct')
   }
 
-  const handleParsePosting = async () => {
+  const handleParsePosting = async (sourceUrl = postingUrlDraft) => {
     try {
       setError(null)
       setIsParsing(true)
-      const parsed = await parsePostingUrl(postingUrlDraft)
+      setPostingUrlDraft(sourceUrl)
+      const parsed = await parsePostingUrl(sourceUrl)
       setParsedPosting(parsed.data)
       setValue('postingUrl', parsed.data.sourceUrl)
       setValue('companyName', parsed.data.companyName ?? '')
@@ -131,15 +142,18 @@ export function CreateApplicationDialog({
   if (!open) return null
 
   return (
-    <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-[rgba(15,17,23,0.5)] backdrop-blur-sm"
-      onClick={(e) => { if (e.target === e.currentTarget) handleClose() }}
+    <ResponsiveModal
+      onClose={handleClose}
+      overlayClassName="z-[200] bg-[rgba(15,17,23,0.5)] backdrop-blur-sm"
+      panelClassName="shadow-[0_24px_64px_rgba(0,0,0,0.18)] md:max-h-[calc(100vh-80px)] md:w-[600px] md:rounded-[var(--radius-xl)]"
+      dialogClassName="relative flex flex-1 flex-col"
+      ariaLabel={step === 'url' ? '새 지원 추가' : step === 'preview' ? '공고를 불러왔어요' : '직접 입력'}
     >
       <div
-        className="relative flex max-h-[calc(100vh-80px)] w-[600px] flex-col rounded-[var(--radius-xl)] bg-white shadow-[0_24px_64px_rgba(0,0,0,0.18)]"
+        className="flex flex-1 flex-col"
         style={{ animation: 'modalIn 250ms cubic-bezier(0.16,1,0.3,1)' }}
       >
-        <div className="flex shrink-0 items-start justify-between px-7 pt-6">
+        <ResponsiveModalHeader className="flex items-start justify-between px-4 pt-5 md:px-7 md:pt-6">
           <div>
             <h2 className="text-[18px] font-bold tracking-[-0.3px] text-[var(--color-text-primary)]">
               {step === 'url' ? '새 지원 추가' : step === 'preview' ? '공고를 불러왔어요' : '직접 입력'}
@@ -161,10 +175,10 @@ export function CreateApplicationDialog({
               <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
             </svg>
           </button>
-        </div>
+        </ResponsiveModalHeader>
 
         {step === 'url' ? (
-          <div className="px-7 py-6">
+          <ResponsiveModalBody className="px-7 py-6">
             <div className="flex items-center gap-2">
               <input
                 type="url"
@@ -175,7 +189,9 @@ export function CreateApplicationDialog({
               />
               <button
                 type="button"
-                onClick={handleParsePosting}
+                onClick={() => {
+                  void handleParsePosting()
+                }}
                 disabled={isParsing}
                 className="h-[42px] rounded-[var(--radius)] bg-[var(--color-primary)] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[var(--color-primary-hover)]"
               >
@@ -183,6 +199,24 @@ export function CreateApplicationDialog({
               </button>
             </div>
             <p className="mt-2 text-[12px] text-[var(--color-text-tertiary)]">사람인, 잡코리아, 원티드, 링크드인 등 주요 채용 사이트를 지원해요</p>
+            <div className="mt-3 rounded-[var(--radius)] border border-[var(--color-border-subtle)] bg-[var(--color-surface)] px-3 py-3">
+              <div className="mb-2 text-[12px] font-medium text-[var(--color-text-secondary)]">샘플 링크로 테스트</div>
+              <div className="flex flex-wrap gap-2">
+                {SAMPLE_POSTING_LINKS.map((sample) => (
+                  <button
+                    key={sample.url}
+                    type="button"
+                    disabled={isParsing}
+                    onClick={() => {
+                      void handleParsePosting(sample.url)
+                    }}
+                    className="rounded-full border border-[var(--color-border)] bg-white px-3 py-1.5 text-[12px] font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-primary)] hover:bg-[var(--color-primary-soft)] hover:text-[var(--color-primary)] disabled:opacity-60"
+                  >
+                    {sample.label}
+                  </button>
+                ))}
+              </div>
+            </div>
             {error ? <p className="mt-3 rounded-[var(--radius)] bg-red-50 px-3 py-2 text-[13px] text-red-600">{error}</p> : null}
             <div className="mt-5 border-t border-[var(--color-border-subtle)] pt-4">
               <div className="flex items-center justify-between">
@@ -196,10 +230,10 @@ export function CreateApplicationDialog({
                 </button>
               </div>
             </div>
-          </div>
+          </ResponsiveModalBody>
         ) : step === 'preview' && parsedPosting ? (
           <div className="flex flex-col overflow-hidden">
-            <div className="flex-1 overflow-y-auto px-7 py-5">
+          <ResponsiveModalBody className="md:px-7">
               <div className="rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-surface)] p-4">
                 <div className="grid gap-3">
                   <div>
@@ -238,8 +272,8 @@ export function CreateApplicationDialog({
                   </div>
                 </div>
               </div>
-            </div>
-            <div className="flex shrink-0 items-center justify-between border-t border-[var(--color-border-subtle)] px-7 py-4">
+            </ResponsiveModalBody>
+            <ResponsiveModalFooter className="flex items-center justify-between border-t border-[var(--color-border-subtle)] md:px-7">
               <button
                 type="button"
                 onClick={() => setStep('url')}
@@ -254,146 +288,145 @@ export function CreateApplicationDialog({
               >
                 다음 단계로 이동
               </button>
-            </div>
+            </ResponsiveModalFooter>
           </div>
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col overflow-hidden">
-            <div className="flex-1 overflow-y-auto px-7 py-5">
-
+            <ResponsiveModalBody className="px-7 py-5">
               <p className="mb-2.5 mt-0 text-[11.5px] font-bold uppercase tracking-[0.5px] text-[var(--color-text-tertiary)]">기본 정보</p>
 
-            <div className="mb-3 grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="create-company-name" className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">
-                  회사명 <span className="text-red-500">*</span>
-                </label>
+              <div className="mb-3 grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="create-company-name" className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">
+                    회사명 <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    id="create-company-name"
+                    {...register('companyName')}
+                    placeholder="예: 네이버, 카카오"
+                    className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/10"
+                  />
+                  {errors.companyName && (
+                    <p className="text-[12px] text-red-500">{errors.companyName.message}</p>
+                  )}
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="create-role-name" className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">
+                    직무명 <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    id="create-role-name"
+                    {...register('roleName')}
+                    placeholder="예: Frontend Engineer"
+                    className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/10"
+                  />
+                  {errors.roleName && (
+                    <p className="text-[12px] text-red-500">{errors.roleName.message}</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="mb-3 grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="create-source-platform" className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">
+                    지원 플랫폼 <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    id="create-source-platform"
+                    {...register('sourcePlatform')}
+                    className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
+                  >
+                    <option value="">선택</option>
+                    {SOURCE_PLATFORM_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>{o.label}</option>
+                    ))}
+                  </select>
+                  {errors.sourcePlatform && (
+                    <p className="text-[12px] text-red-500">{errors.sourcePlatform.message}</p>
+                  )}
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">고용 형태</label>
+                  <select
+                    {...register('employmentType')}
+                    className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
+                  >
+                    <option value="">선택</option>
+                    <option value="정규직">정규직</option>
+                    <option value="계약직">계약직</option>
+                    <option value="인턴">인턴</option>
+                    <option value="프리랜서">프리랜서</option>
+                    <option value="기타">기타</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="mb-5 flex flex-col gap-1.5">
+                <label className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">공고 URL</label>
                 <input
-                  id="create-company-name"
-                  {...register('companyName')}
-                  placeholder="예: 네이버, 카카오"
+                  {...register('postingUrl')}
+                  type="url"
+                  placeholder="https://..."
                   className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/10"
                 />
-                {errors.companyName && (
-                  <p className="text-[12px] text-red-500">{errors.companyName.message}</p>
-                )}
               </div>
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="create-role-name" className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">
-                  직무명 <span className="text-red-500">*</span>
-                </label>
-                <input
-                  id="create-role-name"
-                  {...register('roleName')}
-                  placeholder="예: Frontend Engineer"
-                  className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/10"
+
+              <div className="mb-5 flex flex-col gap-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">공고 요약</label>
+                  {parsedPosting ? (
+                    <span className="text-[11.5px] font-medium text-[var(--color-primary)]">
+                      파싱 완료
+                    </span>
+                  ) : null}
+                </div>
+                <textarea
+                  {...register('postingSummary')}
+                  rows={3}
+                  placeholder="불러온 공고 요약을 확인하고 필요한 내용을 수정하세요"
+                  className="w-full resize-y rounded-[var(--radius)] border border-[var(--color-border)] bg-white p-3 text-[13.5px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/10"
                 />
-                {errors.roleName && (
-                  <p className="text-[12px] text-red-500">{errors.roleName.message}</p>
-                )}
               </div>
-            </div>
-
-            <div className="mb-3 grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="create-source-platform" className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">
-                  지원 플랫폼 <span className="text-red-500">*</span>
-                </label>
-                <select
-                  id="create-source-platform"
-                  {...register('sourcePlatform')}
-                  className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
-                >
-                  <option value="">선택</option>
-                  {SOURCE_PLATFORM_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>{o.label}</option>
-                  ))}
-                </select>
-                {errors.sourcePlatform && (
-                  <p className="text-[12px] text-red-500">{errors.sourcePlatform.message}</p>
-                )}
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">고용 형태</label>
-                <select
-                  {...register('employmentType')}
-                  className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
-                >
-                  <option value="">선택</option>
-                  <option value="정규직">정규직</option>
-                  <option value="계약직">계약직</option>
-                  <option value="인턴">인턴</option>
-                  <option value="프리랜서">프리랜서</option>
-                  <option value="기타">기타</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="mb-5 flex flex-col gap-1.5">
-              <label className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">공고 URL</label>
-              <input
-                {...register('postingUrl')}
-                type="url"
-                placeholder="https://..."
-                className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/10"
-              />
-            </div>
-
-            <div className="mb-5 flex flex-col gap-1.5">
-              <div className="flex items-center justify-between">
-                <label className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">공고 요약</label>
-                {parsedPosting ? (
-                  <span className="text-[11.5px] font-medium text-[var(--color-primary)]">
-                    파싱 완료
-                  </span>
-                ) : null}
-              </div>
-              <textarea
-                {...register('postingSummary')}
-                rows={3}
-                placeholder="불러온 공고 요약을 확인하고 필요한 내용을 수정하세요"
-                className="w-full resize-y rounded-[var(--radius)] border border-[var(--color-border)] bg-white p-3 text-[13.5px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/10"
-              />
-            </div>
 
               <p className="mb-2.5 text-[11.5px] font-bold uppercase tracking-[0.5px] text-[var(--color-text-tertiary)]">전형 상태</p>
 
-            <div className="mb-3 grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="create-current-stage" className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">
-                  현재 단계 <span className="text-red-500">*</span>
-                </label>
-                <select
-                  id="create-current-stage"
-                  {...register('currentStage')}
-                  className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
-                >
-                  <option value="">선택</option>
-                  {STAGE_SELECT_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>{o.label}</option>
-                  ))}
-                </select>
-                {errors.currentStage && (
-                  <p className="text-[12px] text-red-500">{errors.currentStage.message}</p>
-                )}
+              <div className="mb-3 grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="create-current-stage" className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">
+                    현재 단계 <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    id="create-current-stage"
+                    {...register('currentStage')}
+                    className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
+                  >
+                    <option value="">선택</option>
+                    {STAGE_SELECT_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>{o.label}</option>
+                    ))}
+                  </select>
+                  {errors.currentStage && (
+                    <p className="text-[12px] text-red-500">{errors.currentStage.message}</p>
+                  )}
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">지원일</label>
+                  <input
+                    {...register('appliedAt')}
+                    type="date"
+                    className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
+                  />
+                </div>
               </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">지원일</label>
+
+              <div className="mb-5 flex flex-col gap-1.5">
+                <label className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">마감일</label>
                 <input
-                  {...register('appliedAt')}
+                  {...register('deadlineAt')}
                   type="date"
                   className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
                 />
               </div>
-            </div>
-
-            <div className="mb-5 flex flex-col gap-1.5">
-              <label className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">마감일</label>
-              <input
-                {...register('deadlineAt')}
-                type="date"
-                className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
-              />
-            </div>
 
               <p className="mb-2.5 text-[11.5px] font-bold uppercase tracking-[0.5px] text-[var(--color-text-tertiary)]">지원 자료 연결</p>
               <div className="mb-5">
@@ -453,9 +486,9 @@ export function CreateApplicationDialog({
               {error && (
                 <p className="mt-3 rounded-[var(--radius)] bg-red-50 px-3 py-2 text-[13px] text-red-600">{error}</p>
               )}
-            </div>
+            </ResponsiveModalBody>
 
-            <div className="flex shrink-0 items-center justify-between border-t border-[var(--color-border-subtle)] px-7 py-4">
+            <ResponsiveModalFooter className="flex items-center justify-between border-t border-[var(--color-border-subtle)] px-7">
               <button
                 type="button"
                 onClick={() => setStep(parsedPosting ? 'preview' : 'url')}
@@ -471,10 +504,10 @@ export function CreateApplicationDialog({
               >
                 {isPending ? '저장 중...' : '저장하기'}
               </button>
-            </div>
+            </ResponsiveModalFooter>
           </form>
         )}
       </div>
-    </div>
+    </ResponsiveModal>
   )
 }

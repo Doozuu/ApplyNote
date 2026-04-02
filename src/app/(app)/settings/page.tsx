@@ -12,25 +12,19 @@ export default async function Page() {
   const { data: profile } = user
     ? await supabase
         .from('profiles')
-        .select('name, email, target_roles, target_industries, has_seen_dashboard_guide')
+        .select('name, email, has_seen_dashboard_guide')
         .eq('id', user.id)
         .maybeSingle()
     : { data: null }
 
   const email = profile?.email ?? user?.email ?? ''
   const initialName = profile?.name?.trim() || email.split('@')[0] || '사용자'
-  const authProvider =
-    user?.app_metadata?.provider === 'google'
-      ? 'google'
-      : 'email_link'
 
   return (
     <SettingsPage
       initialName={initialName}
       email={email}
-      authProvider={authProvider}
-      targetRoles={profile?.target_roles ?? []}
-      targetIndustries={profile?.target_industries ?? []}
+      authProvider="google"
       hasSeenDashboardGuide={profile?.has_seen_dashboard_guide ?? false}
     />
   )

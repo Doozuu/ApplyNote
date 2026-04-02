@@ -55,6 +55,22 @@ describe('POST /api/posting-parse', () => {
     expect(body.error.code).toBe('VALIDATION_ERROR')
   })
 
+  it('returns 400 when sourceUrl points to a blocked internal address', async () => {
+    const supabase = makeSupabaseMock()
+    vi.mocked(createClient).mockResolvedValue(supabase as never)
+
+    const req = new NextRequest('http://localhost:3000/api/posting-parse', {
+      method: 'POST',
+      body: JSON.stringify({ sourceUrl: 'http://127.0.0.1:3000/private' }),
+    })
+    const res = await POST(req)
+    const body = await res.json()
+
+    expect(res.status).toBe(400)
+    expect(body.error.code).toBe('VALIDATION_ERROR')
+    expect(body.error.message).toContain('내부 네트워크 주소')
+  })
+
   it('fetches the url, parses fields, and stores parse results', async () => {
     const insertParseResult = vi.fn().mockResolvedValue({ error: null })
     const supabase = makeSupabaseMock()

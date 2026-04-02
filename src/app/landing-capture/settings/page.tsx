@@ -8,9 +8,7 @@ export default function Page() {
         <SettingsPage
           initialName="김지원"
           email="jiwon@example.com"
-          authProvider="email_link"
-          targetRoles={['프론트엔드 개발자', '풀스택 개발자']}
-          targetIndustries={['플랫폼 / 인터넷 서비스']}
+          authProvider="google"
           hasSeenDashboardGuide
         />
       </CaptureFrame>

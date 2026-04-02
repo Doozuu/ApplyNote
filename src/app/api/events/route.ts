@@ -97,7 +97,7 @@ export async function GET(request: NextRequest) {
 
   if (error) {
     return NextResponse.json(
-      { success: false, error: { code: 'INTERNAL_ERROR', message: error.message } },
+      { success: false, error: { code: 'INTERNAL_ERROR', message: '일정을 처리하지 못했습니다.' } },
       { status: 500 },
     )
   }

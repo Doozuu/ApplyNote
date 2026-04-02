@@ -21,7 +21,6 @@ export default function PrivacyPage() {
           </SubSection>
           <SubSection title="2) 서비스 이용 시 이용자가 직접 입력하는 정보">
             <ul>
-              <li>- 목표 직무, 목표 산업군</li>
               <li>- 지원 회사명, 직무명, 공고 URL, 공고 요약</li>
               <li>- 지원 단계, 결과 상태, 마감일, 지원일, 메모</li>
               <li>- 일정 제목, 설명, 시작/종료 일시</li>
@@ -78,7 +77,12 @@ export default function PrivacyPage() {
         </Section>
 
         <Section title="5. 개인정보 처리 위탁">
-          <p className="mb-2">회사는 서비스 운영을 위해 일부 업무를 외부 서비스 제공자에게 위탁할 수 있습니다. 예를 들어 인증, 데이터 저장, 호스팅, 로그 관리, 파일 저장 등의 업무가 이에 해당할 수 있습니다.</p>
+          <p className="mb-2">회사는 서비스 운영을 위해 아래와 같은 외부 서비스 제공자에게 일부 업무를 위탁할 수 있습니다.</p>
+          <ul>
+            <li>- Supabase (인증, 데이터 저장)</li>
+            <li>- Vercel (호스팅)</li>
+            <li>- Google (소셜 로그인)</li>
+          </ul>
           <p>회사는 위탁이 필요한 경우 관련 법령에 따라 수탁자를 관리·감독합니다.</p>
         </Section>
 
@@ -132,7 +136,7 @@ export default function PrivacyPage() {
 
         <Section title="12. 문의처">
           <p>개인정보 처리와 관련한 문의는 아래 연락처로 할 수 있습니다.</p>
-          <p className="mt-2">이메일: <a href="mailto:049494@naver.com" className="text-[#4F46E5] hover:underline">049494@naver.com</a></p>
+          <p className="mt-2">이메일: <a href="mailto:applynoteapp@gmail.com" className="text-[#4F46E5] hover:underline">applynoteapp@gmail.com</a></p>
         </Section>
       </div>
     </div>
