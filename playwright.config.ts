@@ -2,9 +2,6 @@ import { defineConfig, devices } from '@playwright/test'
 
 const PORT = 3001
 const baseURL = `http://127.0.0.1:${PORT}`
-const e2eAuthSecret = process.env.E2E_AUTH_SECRET ?? 'local-playwright-secret'
-
-process.env.E2E_AUTH_SECRET = e2eAuthSecret
 
 export default defineConfig({
   testDir: './e2e',
@@ -23,10 +20,6 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
-    env: {
-      ...process.env,
-      E2E_AUTH_SECRET: e2eAuthSecret,
-    },
   },
   projects: [
     {

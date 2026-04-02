@@ -21,11 +21,6 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get('code')
   const next = searchParams.get('next') ?? '/dashboard'
 
-  // Supabase가 에러를 query param으로 돌려보내는 경우 (만료된 매직 링크 등)
-  const errorCode = searchParams.get('error_code')
-  if (errorCode === 'otp_expired') {
-    return NextResponse.redirect(`${origin}/login?error=expired`)
-  }
   if (searchParams.get('error')) {
     return NextResponse.redirect(`${origin}/login?error=auth_failed`)
   }
@@ -64,10 +59,6 @@ export async function GET(request: NextRequest) {
     if (!error && data.user) {
       const isNewUser = isFirstSignIn(data.user.created_at, data.user.last_sign_in_at)
       return redirect(isNewUser ? `${origin}/onboarding` : `${origin}${next}`)
-    }
-
-    if (error?.message?.toLowerCase().includes('expired')) {
-      return redirect(`${origin}/login?error=expired`)
     }
 
     return redirect(`${origin}/login?error=auth_failed`)
