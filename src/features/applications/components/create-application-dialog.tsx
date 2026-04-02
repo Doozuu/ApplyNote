@@ -61,7 +61,7 @@ export function CreateApplicationDialog({
     defaultValues: {
       companyName: initialParsedPosting?.companyName ?? '',
       roleName: initialParsedPosting?.roleName ?? '',
-      currentStage: undefined,
+      currentStage: 'planned',
       deadlineAt: initialParsedPosting?.deadlineAt ?? '',
       postingSummary: initialParsedPosting?.postingSummary ?? '',
       postingUrl: initialParsedPosting?.sourceUrl ?? initialPostingUrlDraft,

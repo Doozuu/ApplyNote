@@ -7,7 +7,7 @@ const { mockPush, mockSearchParams, mockUpdateApplicationMutate, mockApplication
   mockPush: vi.fn(),
   mockSearchParams: new URLSearchParams('scope=active'),
   mockUpdateApplicationMutate: vi.fn(),
-  mockApplicationsData: { items: [], meta: { total: 0, page: 1, pageSize: 20 } },
+  mockApplicationsData: { items: [], meta: { total: 0, page: 1, pageSize: 10 } },
 }))
 
 vi.mock('next/navigation', () => ({
@@ -78,7 +78,7 @@ describe('ApplicationsPage filters', () => {
     mockPush.mockReset()
     mockUpdateApplicationMutate.mockReset()
     mockApplicationsData.items = []
-    mockApplicationsData.meta = { total: 0, page: 1, pageSize: 20 }
+    mockApplicationsData.meta = { total: 0, page: 1, pageSize: 10 }
     ;['scope', 'q', 'companyName', 'roleName', 'currentStages', 'resultStatuses', 'page'].forEach((key) => {
       mockSearchParams.delete(key)
     })
@@ -155,7 +155,7 @@ describe('ApplicationsPage filters', () => {
 
   it('shows pagination and moves to the next page', async () => {
     const user = userEvent.setup()
-    mockApplicationsData.meta = { total: 41, page: 1, pageSize: 20 }
+    mockApplicationsData.meta = { total: 21, page: 1, pageSize: 10 }
 
     render(<ApplicationsPage />)
 
