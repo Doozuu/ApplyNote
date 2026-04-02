@@ -39,7 +39,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
 
   if (error) {
     return NextResponse.json(
-      { success: false, error: { code: 'INTERNAL_ERROR', message: error.message } },
+      { success: false, error: { code: 'INTERNAL_ERROR', message: '자료 연결을 해제하지 못했습니다.' } },
       { status: 500 },
     )
   }

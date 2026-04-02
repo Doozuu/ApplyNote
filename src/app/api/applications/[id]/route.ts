@@ -246,7 +246,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
 
   if (error) {
     return NextResponse.json(
-      { success: false, error: { code: 'INTERNAL_ERROR', message: error.message } },
+      { success: false, error: { code: 'INTERNAL_ERROR', message: '지원 정보를 불러오지 못했습니다.' } },
       { status: 500 }
     )
   }

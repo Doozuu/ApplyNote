@@ -6,6 +6,11 @@ const AUTH_PATHS = ['/login']
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
+
+  if (process.env.NODE_ENV === 'production' && pathname.startsWith('/landing-capture')) {
+    return NextResponse.redirect(new URL('/', request.url))
+  }
+
   const response = NextResponse.next({ request })
 
   const supabase = createServerClient(

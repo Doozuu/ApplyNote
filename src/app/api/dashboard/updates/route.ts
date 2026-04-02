@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
 
   if (error) {
     return NextResponse.json(
-      { success: false, error: { code: 'INTERNAL_ERROR', message: error.message } },
+      { success: false, error: { code: 'INTERNAL_ERROR', message: '활동 내역을 불러오지 못했습니다.' } },
       { status: 500 },
     )
   }

@@ -23,7 +23,7 @@ export async function PATCH(request: Request) {
     .eq('id', user.id)
 
   if (error) {
-    return NextResponse.json({ success: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, { status: 500 })
+    return NextResponse.json({ success: false, error: { code: 'INTERNAL_ERROR', message: '프로필을 저장하지 못했습니다.' } }, { status: 500 })
   }
 
   return NextResponse.json({ success: true })
@@ -42,7 +42,7 @@ export async function DELETE() {
     const { error } = await adminClient.auth.admin.deleteUser(user.id)
 
     if (error) {
-      return NextResponse.json({ success: false, error: { code: 'INTERNAL_ERROR', message: error.message } }, { status: 500 })
+      return NextResponse.json({ success: false, error: { code: 'INTERNAL_ERROR', message: '회원 탈퇴를 처리하지 못했습니다.' } }, { status: 500 })
     }
 
     await supabase.auth.signOut()
@@ -54,7 +54,7 @@ export async function DELETE() {
         success: false,
         error: {
           code: 'INTERNAL_ERROR',
-          message: error instanceof Error ? error.message : '회원 탈퇴를 처리하지 못했습니다.',
+          message: '회원 탈퇴를 처리하지 못했습니다.',
         },
       },
       { status: 500 },

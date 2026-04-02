@@ -183,7 +183,7 @@ export async function GET(request: NextRequest) {
         success: false,
         error: {
           code: 'INTERNAL_ERROR',
-          message: error instanceof Error ? error.message : 'Failed to sync notifications',
+          message: '알림을 동기화하지 못했습니다.',
         },
       },
       { status: 500 },
@@ -222,7 +222,7 @@ export async function GET(request: NextRequest) {
 
   if (error) {
     return NextResponse.json(
-      { success: false, error: { code: 'INTERNAL_ERROR', message: error.message } },
+      { success: false, error: { code: 'INTERNAL_ERROR', message: '알림을 불러오지 못했습니다.' } },
       { status: 500 },
     )
   }

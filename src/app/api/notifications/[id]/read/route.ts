@@ -41,7 +41,7 @@ export async function POST(_request: NextRequest, context: RouteContext) {
 
   if (error) {
     return NextResponse.json(
-      { success: false, error: { code: 'INTERNAL_ERROR', message: error.message } },
+      { success: false, error: { code: 'INTERNAL_ERROR', message: '알림을 읽음 처리하지 못했습니다.' } },
       { status: 500 },
     )
   }
