@@ -146,11 +146,11 @@ export function CreateApplicationDialog({
       onClose={handleClose}
       overlayClassName="z-[200] bg-[rgba(15,17,23,0.5)] backdrop-blur-sm"
       panelClassName="shadow-[0_24px_64px_rgba(0,0,0,0.18)] md:max-h-[calc(100vh-80px)] md:w-[600px] md:rounded-[var(--radius-xl)]"
-      dialogClassName="relative flex flex-1 flex-col"
+      dialogClassName="relative flex min-h-0 flex-1 flex-col"
       ariaLabel={step === 'url' ? '새 지원 추가' : step === 'preview' ? '공고를 불러왔어요' : '직접 입력'}
     >
       <div
-        className="flex flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
         style={{ animation: 'modalIn 250ms cubic-bezier(0.16,1,0.3,1)' }}
       >
         <ResponsiveModalHeader className="flex items-start justify-between px-4 pt-5 md:px-7 md:pt-6">
@@ -232,8 +232,8 @@ export function CreateApplicationDialog({
             </div>
           </ResponsiveModalBody>
         ) : step === 'preview' && parsedPosting ? (
-          <div className="flex flex-col overflow-hidden">
-          <ResponsiveModalBody className="md:px-7">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <ResponsiveModalBody className="min-h-0 md:px-7">
               <div className="rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-surface)] p-4">
                 <div className="grid gap-3">
                   <div>
@@ -291,8 +291,8 @@ export function CreateApplicationDialog({
             </ResponsiveModalFooter>
           </div>
         ) : (
-          <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col overflow-hidden">
-            <ResponsiveModalBody className="px-7 py-5">
+          <form onSubmit={handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <ResponsiveModalBody className="min-h-0 px-4 py-5 md:px-7">
               <p className="mb-2.5 mt-0 text-[11.5px] font-bold uppercase tracking-[0.5px] text-[var(--color-text-tertiary)]">기본 정보</p>
 
               <div className="mb-3 grid grid-cols-2 gap-3">

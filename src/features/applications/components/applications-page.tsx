@@ -332,25 +332,55 @@ export function ApplicationsPage() {
                     <label htmlFor="applications-filter-company" className="text-[11.5px] font-semibold uppercase tracking-[0.4px] text-[var(--color-text-tertiary)]">
                       회사명
                     </label>
-                    <input
-                      id="applications-filter-company"
-                      value={companyFilter}
-                      onChange={(e) => setCompanyFilter(e.target.value)}
-                      placeholder="예: 카카오"
-                      className="h-8 rounded-[var(--radius-sm)] border border-[var(--color-border)] px-2.5 text-[13px] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/10"
-                    />
+                    <div className="relative">
+                      <input
+                        id="applications-filter-company"
+                        value={companyFilter}
+                        onChange={(e) => setCompanyFilter(e.target.value)}
+                        placeholder="예: 카카오"
+                        className="h-8 w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] px-2.5 pr-8 text-[13px] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/10"
+                      />
+                      {companyFilter ? (
+                        <button
+                          type="button"
+                          aria-label="회사명 필터 삭제"
+                          onMouseDown={(event) => event.preventDefault()}
+                          onClick={() => setCompanyFilter('')}
+                          className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-surface-alt)] hover:text-[var(--color-text-secondary)]"
+                        >
+                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                            <path d="M3 3l6 6M9 3L3 9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+                          </svg>
+                        </button>
+                      ) : null}
+                    </div>
                   </div>
                   <div className="flex flex-1 flex-col gap-1.5">
                     <label htmlFor="applications-filter-role" className="text-[11.5px] font-semibold uppercase tracking-[0.4px] text-[var(--color-text-tertiary)]">
                       직무명
                     </label>
-                    <input
-                      id="applications-filter-role"
-                      value={roleFilter}
-                      onChange={(e) => setRoleFilter(e.target.value)}
-                      placeholder="예: 백엔드"
-                      className="h-8 rounded-[var(--radius-sm)] border border-[var(--color-border)] px-2.5 text-[13px] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/10"
-                    />
+                    <div className="relative">
+                      <input
+                        id="applications-filter-role"
+                        value={roleFilter}
+                        onChange={(e) => setRoleFilter(e.target.value)}
+                        placeholder="예: 백엔드"
+                        className="h-8 w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] px-2.5 pr-8 text-[13px] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/10"
+                      />
+                      {roleFilter ? (
+                        <button
+                          type="button"
+                          aria-label="직무명 필터 삭제"
+                          onMouseDown={(event) => event.preventDefault()}
+                          onClick={() => setRoleFilter('')}
+                          className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-surface-alt)] hover:text-[var(--color-text-secondary)]"
+                        >
+                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                            <path d="M3 3l6 6M9 3L3 9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+                          </svg>
+                        </button>
+                      ) : null}
+                    </div>
                   </div>
                 </div>
 

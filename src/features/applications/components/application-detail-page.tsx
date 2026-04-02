@@ -1134,7 +1134,7 @@ export function ApplicationDetailPage({ id }: Props) {
           }}
           overlayClassName="z-[170] bg-[rgba(15,17,23,0.45)]"
           panelClassName="bg-transparent md:bg-transparent"
-          dialogClassName="flex flex-1"
+          dialogClassName="flex flex-1 md:items-center md:justify-center"
           role={null}
           ariaLabel={
             viewerAsset.type === 'interview_note'
@@ -1310,13 +1310,14 @@ export function ApplicationDetailPage({ id }: Props) {
           onClose={closeCreateAssetModal}
           overlayClassName="z-[180] bg-[rgba(15,17,23,0.45)]"
           panelClassName="overflow-hidden shadow-[0_20px_60px_rgba(0,0,0,0.15)] md:max-h-[calc(100vh-48px)] md:w-[560px] md:rounded-[var(--radius-xl)]"
+          dialogClassName="flex min-h-0 flex-1 flex-col"
           ariaLabel="자료 추가"
         >
             <div className="shrink-0 flex items-center gap-3 border-b border-[var(--color-border-subtle)] px-4 py-4 md:px-6 md:py-5">
               <div className="flex-1 text-[16px] font-bold text-[var(--color-text-primary)]">자료 추가</div>
               <button type="button" onClick={closeCreateAssetModal} className="text-[18px] text-[var(--color-text-tertiary)]">×</button>
             </div>
-            <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 py-4 md:px-6 md:py-5">
+            <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-4 md:px-6 md:py-5">
               <div className="grid grid-cols-2 gap-2 rounded-[var(--radius)] bg-[var(--color-surface)] p-1">
                 <button type="button" onClick={() => setCreateMode('upload')} className={`rounded-[6px] px-4 py-2 text-[13.5px] ${createMode === 'upload' ? 'bg-white font-semibold text-[var(--color-text-primary)] shadow-sm' : 'text-[var(--color-text-secondary)]'}`}>
                   📎 파일 업로드
@@ -1473,6 +1474,7 @@ export function ApplicationDetailPage({ id }: Props) {
           }}
           overlayClassName="z-[175] bg-[rgba(15,17,23,0.45)]"
           panelClassName="shadow-[0_20px_60px_rgba(0,0,0,0.15)] md:max-w-[620px] md:rounded-[var(--radius-xl)]"
+          dialogClassName="flex min-h-0 flex-1 flex-col"
           ariaLabel="지원 자료 연결"
         >
             <div className="flex items-center justify-between border-b border-[var(--color-border-subtle)] px-4 py-4 md:px-6 md:py-5">
@@ -1482,8 +1484,9 @@ export function ApplicationDetailPage({ id }: Props) {
               </div>
               <button type="button" onClick={() => { setIsAssetLinkModalOpen(false); setSelectedAssetIds([]) }} className="text-[18px] text-[var(--color-text-tertiary)]">×</button>
             </div>
-            <div className="flex-1 overflow-y-auto px-4 py-4 md:px-6 md:py-5">
-              <div className="mb-3 flex flex-wrap gap-1.5">
+            <div className="flex min-h-0 flex-1 flex-col px-4 py-4 md:px-6 md:py-5">
+              <div className="mb-3 max-h-[88px] overflow-y-auto">
+                <div className="flex flex-wrap gap-1.5">
                 {selectedAssetIds.map((assetId) => {
                   const asset = linkableAssets.find((item) => item.id === assetId)
                   if (!asset) return null
@@ -1494,10 +1497,11 @@ export function ApplicationDetailPage({ id }: Props) {
                     </span>
                   )
                 })}
+                </div>
               </div>
               <div className="rounded-[var(--radius)] border border-[var(--color-border-subtle)] bg-[var(--color-surface)]">
                 <div className="border-b border-[var(--color-border-subtle)] px-3 py-2 text-[11.5px] font-semibold uppercase tracking-[0.4px] text-[var(--color-text-tertiary)]">지원 자료</div>
-                <div className="max-h-[280px] overflow-y-auto p-1.5">
+                <div className="max-h-[280px] overflow-y-auto p-1.5 md:max-h-[360px]">
                   {linkableAssets.map((asset) => {
                     const selected = selectedAssetIds.includes(asset.id)
                     return (
