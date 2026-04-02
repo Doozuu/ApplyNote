@@ -11,12 +11,10 @@ export async function PATCH(request: Request) {
   }
 
   const body = await request.json()
-  const { name, targetRoles, targetIndustries, hasSeenDashboardGuide } = body
+  const { name, hasSeenDashboardGuide } = body
 
   const updates: Record<string, unknown> = { updated_at: new Date().toISOString() }
   if (typeof name === 'string') updates.name = name.trim() || null
-  if (Array.isArray(targetRoles)) updates.target_roles = targetRoles
-  if (Array.isArray(targetIndustries)) updates.target_industries = targetIndustries
   if (typeof hasSeenDashboardGuide === 'boolean') updates.has_seen_dashboard_guide = hasSeenDashboardGuide
 
   const { error } = await supabase
