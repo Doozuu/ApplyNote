@@ -3,7 +3,6 @@ import {
   RESULT_STATUS_LABELS,
   RESULT_STATUS_CLASSES,
 } from '@/constants/application-stage'
-import { getApplicationDday, formatDeadlineDate } from '../utils/get-application-dday'
 import type { ApplicationListItem, ApplicationListItemVm } from '../types'
 import { differenceInCalendarDays, parseISO } from 'date-fns'
 
@@ -22,8 +21,6 @@ function formatUpdatedLabel(updatedAt: string): string {
 }
 
 export function mapApplicationToVm(app: ApplicationListItem): ApplicationListItemVm {
-  const { label: ddayLabel, cssClass: ddayClass } = getApplicationDday(app.deadlineAt)
-  const deadlineLabel = formatDeadlineDate(app.deadlineAt)
   const companyInitial = app.companyName.charAt(0).toUpperCase()
   const stageDisplay = getStageDisplay(app.currentStage)
 
@@ -38,10 +35,6 @@ export function mapApplicationToVm(app: ApplicationListItem): ApplicationListIte
     resultStatus: app.resultStatus,
     resultLabel: RESULT_STATUS_LABELS[app.resultStatus],
     resultBadgeClass: RESULT_STATUS_CLASSES[app.resultStatus],
-    deadlineAt: app.deadlineAt,
-    deadlineLabel,
-    ddayLabel,
-    ddayClass,
     lastActivityAt: app.lastActivityAt,
     endedAt: app.endedAt,
     updatedLabel: formatUpdatedLabel(app.updatedAt),

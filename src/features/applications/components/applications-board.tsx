@@ -73,16 +73,6 @@ interface KanbanCardProps {
 function KanbanCard({ item, onStageClick }: KanbanCardProps) {
   const router = useRouter()
 
-  // Check for "urgent" (D-day, D-1) or "warning" (D-2..D-7)
-  const ddayUrgent = item.ddayLabel === 'D-Day' || item.ddayLabel === 'D-1'
-  const ddayWarning = !ddayUrgent && item.ddayLabel && !item.ddayLabel.startsWith('D+') && item.ddayLabel !== 'D-Day'
-
-  const leftBorder = ddayUrgent
-    ? 'border-l-[3px] border-l-[#DC2626]'
-    : ddayWarning
-      ? 'border-l-[3px] border-l-[#D97706]'
-      : ''
-
   return (
     <div
       role="button"
@@ -94,7 +84,7 @@ function KanbanCard({ item, onStageClick }: KanbanCardProps) {
           router.push(`/applications/${item.id}`)
         }
       }}
-      className={`group relative rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-white p-3.5 transition-all hover:border-[var(--color-border)] hover:shadow-[0_4px_16px_rgba(0,0,0,0.08)] ${leftBorder}`}
+      className="group relative rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-white p-3.5 transition-all hover:border-[var(--color-border)] hover:shadow-[0_4px_16px_rgba(0,0,0,0.08)]"
     >
       {/* Top row: logo + name + role */}
       <div className="mb-2 flex items-start gap-2">
@@ -127,18 +117,8 @@ function KanbanCard({ item, onStageClick }: KanbanCardProps) {
         </svg>
       </button>
 
-      {/* Bottom: D-day + deadline */}
-      <div className="flex items-center gap-1.5">
-        {item.ddayLabel && (
-          <span className={`rounded-[4px] px-1.5 py-[2px] text-[11px] font-bold ${item.ddayClass}`}>
-            {item.ddayLabel}
-          </span>
-        )}
-        {item.deadlineAt ? (
-          <span className="text-[11px] text-[var(--color-text-tertiary)]">{item.deadlineLabel}</span>
-        ) : (
-          <span className="text-[11px] text-[var(--color-text-tertiary)]">다음 일정 없음</span>
-        )}
+      <div className="text-[11px] text-[var(--color-text-tertiary)]">
+        최근 업데이트 {item.updatedLabel}
       </div>
     </div>
   )

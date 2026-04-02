@@ -274,7 +274,6 @@ describe('ApplicationDetailPage', () => {
         currentStage: 'applied',
         resultStatus: 'pending',
         appliedAt: '2026-03-20',
-        deadlineAt: '2026-03-30',
         notes: '기술 면접 준비 필요',
       })
       expect(mockToastSuccess).toHaveBeenCalledWith('지원 정보가 수정되었어요')
@@ -340,8 +339,8 @@ describe('ApplicationDetailPage', () => {
     render(<ApplicationDetailPage id="app-1" />)
 
     await user.click(screen.getByRole('button', { name: '+ 일정 추가' }))
-    const dateInput = screen.getByLabelText('날짜')
-    const timeInput = screen.getByLabelText('시간')
+    const dateInput = screen.getByLabelText('시작 날짜')
+    const timeInput = screen.getByLabelText('시작 시간')
     await user.clear(dateInput)
     await user.type(dateInput, '2026-04-02')
     await user.clear(timeInput)
@@ -356,6 +355,7 @@ describe('ApplicationDetailPage', () => {
         title: '코테/과제',
         type: 'coding_test',
         startAt: new Date('2026-04-02T14:00:00').toISOString(),
+        endAt: undefined,
         description: '온라인 · 사전 접속 필요',
         stage: 'test_or_assignment',
       })
@@ -373,7 +373,7 @@ describe('ApplicationDetailPage', () => {
 
     expect(screen.getByRole('heading', { name: '일정 수정' })).toBeInTheDocument()
 
-    const timeInput = screen.getByLabelText('시간')
+    const timeInput = screen.getByLabelText('시작 시간')
     await user.clear(timeInput)
     await user.type(timeInput, '15:30')
 
@@ -390,6 +390,7 @@ describe('ApplicationDetailPage', () => {
           title: '코테/과제',
           type: 'coding_test',
           startAt: new Date('2026-03-30T15:30:00').toISOString(),
+          endAt: '2026-03-30T12:00:00.000Z',
           description: '프로그래머스 플랫폼 · 테스트 환경 확인',
           stage: 'test_or_assignment',
         },

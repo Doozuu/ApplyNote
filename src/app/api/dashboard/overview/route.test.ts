@@ -33,34 +33,66 @@ describe('GET /api/dashboard/overview', () => {
 
   it('returns overview counts', async () => {
     const supabase = makeSupabaseMock()
-    supabase.from.mockImplementation((table: string) => {
-      if (table === 'dashboard_overview_view') {
-        return {
-          select: vi.fn().mockReturnValue({
-            eq: vi.fn().mockReturnValue({
-              maybeSingle: vi.fn().mockResolvedValue({
-                data: {
-                  active_applications: 7,
-                  this_week_events_count: 3,
-                  result_followup_needed_count: 2,
-                },
-                error: null,
+    const applicationsSelectMock = vi.fn()
+    const scheduleEventsSelectMock = vi.fn()
+
+    applicationsSelectMock
+      .mockReturnValueOnce({
+        eq: vi.fn().mockReturnValue({
+          not: vi.fn().mockReturnValue({
+            not: vi.fn().mockResolvedValue({
+              count: 7,
+              error: null,
+            }),
+          }),
+        }),
+      })
+      .mockReturnValueOnce({
+        eq: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            not: vi.fn().mockReturnValue({
+              not: vi.fn().mockReturnValue({
+                lte: vi.fn().mockResolvedValue({
+                  count: 2,
+                  error: null,
+                }),
               }),
             }),
           }),
+        }),
+      })
+      .mockReturnValueOnce({
+        eq: vi.fn().mockReturnValue({
+          gte: vi.fn().mockResolvedValue({
+            count: 2,
+            error: null,
+          }),
+        }),
+      })
+
+    scheduleEventsSelectMock.mockReturnValue({
+      eq: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          gte: vi.fn().mockReturnValue({
+            lte: vi.fn().mockResolvedValue({
+              count: 3,
+              error: null,
+            }),
+          }),
+        }),
+      }),
+    })
+
+    supabase.from.mockImplementation((table: string) => {
+      if (table === 'applications') {
+        return {
+          select: applicationsSelectMock,
         }
       }
 
-      if (table === 'applications') {
+      if (table === 'schedule_events') {
         return {
-          select: vi.fn().mockReturnValue({
-            eq: vi.fn().mockReturnValue({
-              gte: vi.fn().mockResolvedValue({
-                count: 2,
-                error: null,
-              }),
-            }),
-          }),
+          select: scheduleEventsSelectMock,
         }
       }
 

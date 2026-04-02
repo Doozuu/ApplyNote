@@ -93,7 +93,7 @@ describe('POST /api/posting-parse', () => {
               <title>카카오 | 백엔드 개발자</title>
               <meta property="og:description" content="대규모 트래픽 환경에서 백엔드 서비스를 개발합니다." />
             </head>
-            <body>지원 마감 2026.04.15</body>
+            <body>지원 안내 문구입니다.</body>
           </html>
         `),
       }),
@@ -111,7 +111,6 @@ describe('POST /api/posting-parse', () => {
     expect(body.data.companyName).toBe('카카오')
     expect(body.data.roleName).toBe('백엔드 개발자')
     expect(body.data.postingSummary).toContain('대규모 트래픽')
-    expect(body.data.deadlineAt).toBe('2026-04-15')
     expect(body.data.sourcePlatform).toBe('company_site')
     expect(insertParseResult).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -119,7 +118,6 @@ describe('POST /api/posting-parse', () => {
         source_url: 'https://careers.kakao.com/jobs/123',
         parsed_company_name: '카카오',
         parsed_role_name: '백엔드 개발자',
-        parsed_deadline_at: '2026-04-15',
       }),
     )
   })

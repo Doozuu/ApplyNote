@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET } from './route'
 
 vi.mock('@/lib/supabase/server', () => ({
@@ -19,7 +19,15 @@ function makeSupabaseMock() {
 }
 
 describe('GET /api/dashboard/today', () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-03-31T09:00:00.000Z'))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
 
   it('returns 401 when not authenticated', async () => {
     const supabase = makeSupabaseMock()
@@ -31,7 +39,7 @@ describe('GET /api/dashboard/today', () => {
     expect(res.status).toBe(401)
   })
 
-  it('returns today actions and week schedule', async () => {
+  it('returns only today actions and preserves week schedule', async () => {
     const supabase = makeSupabaseMock()
     supabase.from.mockImplementation((table: string) => {
       if (table === 'schedule_events') {
@@ -52,6 +60,16 @@ describe('GET /api/dashboard/today', () => {
                           end_at: null,
                           all_day: false,
                           applications: { company_name: '라인플러스', role_name: '프론트엔드' },
+                        },
+                        {
+                          id: 'event-2',
+                          application_id: 'app-3',
+                          title: '코딩 테스트',
+                          type: 'coding_test',
+                          start_at: '2026-04-01T05:00:00.000Z',
+                          end_at: null,
+                          all_day: false,
+                          applications: { company_name: '카카오', role_name: '백엔드' },
                         },
                       ],
                       error: null,
@@ -100,7 +118,8 @@ describe('GET /api/dashboard/today', () => {
     expect(res.status).toBe(200)
     expect(body.success).toBe(true)
     expect(body.data.todayActions).toHaveLength(2)
-    expect(body.data.weekSchedule).toHaveLength(1)
+    expect(body.data.todayActions[0].title).toBe('1차 면접')
+    expect(body.data.weekSchedule).toHaveLength(2)
     expect(body.data.weekSchedule[0].companyName).toBe('라인플러스')
   })
 })

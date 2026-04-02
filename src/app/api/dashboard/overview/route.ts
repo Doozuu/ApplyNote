@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
-import { startOfWeek } from 'date-fns'
+import { addDays, endOfWeek, startOfWeek } from 'date-fns'
 import { createClient } from '@/lib/supabase/server'
+import { ENDED_RESULT_STATUSES, ENDED_STAGES } from '@/constants/application-stage'
 
 export async function GET() {
   const supabase = await createClient()
@@ -17,13 +18,36 @@ export async function GET() {
   }
 
   const weekStart = startOfWeek(new Date(), { weekStartsOn: 1 }).toISOString()
+  const weekEnd = endOfWeek(new Date(), { weekStartsOn: 1 }).toISOString()
+  const followupThreshold = addDays(new Date(), -3).toISOString()
 
-  const [{ data: overview }, { count: newApplicationsThisWeek, error: countError }] = await Promise.all([
+  const [
+    { count: activeApplications, error: activeError },
+    { count: thisWeekEventsCount, error: eventsError },
+    { count: resultFollowupNeededCount, error: followupError },
+    { count: newApplicationsThisWeek, error: newApplicationsError },
+  ] = await Promise.all([
     supabase
-      .from('dashboard_overview_view')
-      .select('active_applications, this_week_events_count, result_followup_needed_count')
+      .from('applications')
+      .select('id', { count: 'exact', head: true })
       .eq('user_id', user.id)
-      .maybeSingle(),
+      .not('current_stage', 'in', `(${ENDED_STAGES.join(',')})`)
+      .not('result_status', 'in', `(${ENDED_RESULT_STATUSES.join(',')})`),
+    supabase
+      .from('schedule_events')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .eq('status', 'scheduled')
+      .gte('start_at', weekStart)
+      .lte('start_at', weekEnd),
+    supabase
+      .from('applications')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .eq('result_status', 'pending')
+      .not('current_stage', 'in', `(${ENDED_STAGES.join(',')})`)
+      .not('result_status', 'in', `(${ENDED_RESULT_STATUSES.join(',')})`)
+      .lte('updated_at', followupThreshold),
     supabase
       .from('applications')
       .select('id', { count: 'exact', head: true })
@@ -31,9 +55,20 @@ export async function GET() {
       .gte('created_at', weekStart),
   ])
 
-  if (countError) {
+  if (activeError || eventsError || followupError || newApplicationsError) {
     return NextResponse.json(
-      { success: false, error: { code: 'INTERNAL_ERROR', message: countError.message } },
+      {
+        success: false,
+        error: {
+          code: 'INTERNAL_ERROR',
+          message:
+            activeError?.message ??
+            eventsError?.message ??
+            followupError?.message ??
+            newApplicationsError?.message ??
+            '대시보드 개요를 불러오지 못했습니다.',
+        },
+      },
       { status: 500 },
     )
   }
@@ -41,10 +76,10 @@ export async function GET() {
   return NextResponse.json({
     success: true,
     data: {
-      activeApplications: overview?.active_applications ?? 0,
+      activeApplications: activeApplications ?? 0,
       newApplicationsThisWeek: newApplicationsThisWeek ?? 0,
-      thisWeekEventsCount: overview?.this_week_events_count ?? 0,
-      resultFollowupNeededCount: overview?.result_followup_needed_count ?? 0,
+      thisWeekEventsCount: thisWeekEventsCount ?? 0,
+      resultFollowupNeededCount: resultFollowupNeededCount ?? 0,
     },
   })
 }

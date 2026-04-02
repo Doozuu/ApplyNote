@@ -7,7 +7,6 @@ const parsedPosting = {
   roleName: '프론트엔드 개발자',
   postingTitle: 'Frontend Engineer',
   postingSummary: '사용자 경험을 개선하는 프론트엔드 개발자를 찾습니다.',
-  deadlineAt: '2026-04-05',
   sourcePlatform: 'company_site' as const,
   parserName: 'landing-capture',
 }

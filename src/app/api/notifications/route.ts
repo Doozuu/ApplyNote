@@ -1,6 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { addDays, differenceInCalendarDays, endOfDay, format, parseISO, startOfDay } from 'date-fns'
-import { ko } from 'date-fns/locale'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import type { Database } from '@/types/database'
@@ -36,7 +35,7 @@ function getReminderLabel(offset: number) {
 }
 
 function formatReminderDate(value: string) {
-  return format(parseISO(value), 'M월 d일 HH:mm', { locale: ko })
+  return format(parseISO(value), 'M월 d일 HH:mm')
 }
 
 async function syncNotifications(supabase: Awaited<ReturnType<typeof createClient>>, userId: string) {
@@ -44,34 +43,22 @@ async function syncNotifications(supabase: Awaited<ReturnType<typeof createClien
   const todayStart = startOfDay(now).toISOString()
   const upcomingEnd = endOfDay(addDays(now, 3)).toISOString()
 
-  const [applicationsResult, eventsResult, existingResult] = await Promise.all([
-    supabase
-      .from('applications')
-      .select('id, company_name, role_name, deadline_at, current_stage')
-      .eq('user_id', userId)
-      .not('deadline_at', 'is', null)
-      .not('current_stage', 'in', '(offer,rejected)')
-      .gte('deadline_at', todayStart)
-      .lte('deadline_at', upcomingEnd),
+  const [eventsResult, existingResult] = await Promise.all([
     supabase
       .from('schedule_events')
-      .select('id, application_id, title, type, start_at, applications(company_name, role_name)')
+      .select('id, application_id, title, type, start_at, end_at, applications(company_name, role_name)')
       .eq('user_id', userId)
       .eq('status', 'scheduled')
-      .gte('start_at', todayStart)
-      .lte('start_at', upcomingEnd),
+      .or(`and(start_at.gte.${todayStart},start_at.lte.${upcomingEnd}),and(end_at.gte.${todayStart},end_at.lte.${upcomingEnd})`),
     supabase
       .from('notifications')
       .select('type, related_entity_type, related_entity_id, scheduled_for, title')
       .eq('user_id', userId)
-      .in('type', ['deadline_reminder', 'event_reminder'])
+      .in('type', ['event_reminder'])
       .gte('scheduled_for', todayStart)
       .lte('scheduled_for', upcomingEnd),
   ])
 
-  if (applicationsResult.error) {
-    throw applicationsResult.error
-  }
   if (eventsResult.error) {
     throw eventsResult.error
   }
@@ -93,34 +80,9 @@ async function syncNotifications(supabase: Awaited<ReturnType<typeof createClien
 
   const notificationsToInsert: Database['public']['Tables']['notifications']['Insert'][] = []
 
-  for (const application of applicationsResult.data ?? []) {
-    if (!application.deadline_at) continue
-
-    const offset = differenceInCalendarDays(parseISO(application.deadline_at), now)
-    if (!REMINDER_DAY_OFFSETS.has(offset)) continue
-
-    const companyRole = `${application.company_name} · ${application.role_name}`
-    const title = `${companyRole} 마감 ${getReminderLabel(offset)}`
-    const key = ['deadline_reminder', 'application', application.id, application.deadline_at, title].join(':')
-
-    if (existingKeys.has(key)) continue
-
-    existingKeys.add(key)
-    notificationsToInsert.push({
-      user_id: userId,
-      type: 'deadline_reminder',
-      channel: 'in_app',
-      title,
-      body: `지원 마감일은 ${formatReminderDate(application.deadline_at)}입니다.`,
-      related_entity_type: 'application',
-      related_entity_id: application.id,
-      scheduled_for: application.deadline_at,
-      delivered_at: new Date().toISOString(),
-    })
-  }
-
   for (const event of eventsResult.data ?? []) {
-    const offset = differenceInCalendarDays(parseISO(event.start_at), now)
+    const reminderAt = event.end_at ?? event.start_at
+    const offset = differenceInCalendarDays(parseISO(reminderAt), now)
     if (!REMINDER_DAY_OFFSETS.has(offset)) continue
 
     const applicationInfo = event.applications as { company_name?: string; role_name?: string } | null
@@ -129,7 +91,7 @@ async function syncNotifications(supabase: Awaited<ReturnType<typeof createClien
       'event_reminder',
       event.application_id ? 'application' : 'schedule_event',
       event.application_id ?? event.id,
-      event.start_at,
+      reminderAt,
       title,
     ].join(':')
 
@@ -142,11 +104,11 @@ async function syncNotifications(supabase: Awaited<ReturnType<typeof createClien
       channel: 'in_app',
       title,
       body: applicationInfo?.company_name
-        ? `${applicationInfo.company_name} · ${applicationInfo.role_name ?? ''} · ${formatReminderDate(event.start_at)}`
-        : formatReminderDate(event.start_at),
+        ? `${applicationInfo.company_name} · ${applicationInfo.role_name ?? ''} · ${formatReminderDate(reminderAt)}`
+        : formatReminderDate(reminderAt),
       related_entity_type: event.application_id ? 'application' : 'schedule_event',
       related_entity_id: event.application_id ?? event.id,
-      scheduled_for: event.start_at,
+      scheduled_for: reminderAt,
       delivered_at: new Date().toISOString(),
     })
   }

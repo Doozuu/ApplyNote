@@ -10,7 +10,6 @@ export interface ApplicationListItem {
   currentStage: ApplicationStage
   resultStatus: ResultStatus
   appliedAt: string | null
-  deadlineAt: string | null
   lastActivityAt: string | null
   endedAt: string | null
   createdAt: string
@@ -40,10 +39,6 @@ export interface ApplicationListItemVm {
   resultStatus: ResultStatus
   resultLabel: string
   resultBadgeClass: string
-  deadlineAt: string | null
-  deadlineLabel: string
-  ddayLabel: string | null
-  ddayClass: string | null
   lastActivityAt: string | null
   endedAt: string | null
   updatedLabel: string
@@ -60,7 +55,7 @@ export interface ApplicationsFilterParams {
   industry?: string
   sourcePlatform?: SourcePlatform
   scope?: 'all' | 'active' | 'this_week' | 'result_followup' | 'ended'
-  sortBy?: 'updated_at' | 'deadline_at' | 'created_at' | 'company_name'
+  sortBy?: 'updated_at' | 'created_at' | 'company_name'
   order?: 'asc' | 'desc'
   page?: number
   pageSize?: number
@@ -79,7 +74,6 @@ export interface CreateApplicationInput {
   currentStage?: ApplicationStage
   resultStatus?: ResultStatus
   appliedAt?: string | null
-  deadlineAt?: string | null
   notes?: string | null
 }
 

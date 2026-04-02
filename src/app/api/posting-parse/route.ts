@@ -15,7 +15,6 @@ const SAMPLE_POSTINGS: Record<
     roleName: string
     postingTitle: string
     postingSummary: string
-    deadlineAt: string
     sourcePlatform: SourcePlatform
   }
 > = {
@@ -24,7 +23,6 @@ const SAMPLE_POSTINGS: Record<
     roleName: '백엔드 개발자',
     postingTitle: '카카오 | 백엔드 개발자',
     postingSummary: '대규모 트래픽 환경에서 서비스 백엔드 API와 데이터 파이프라인을 설계하고 운영합니다.',
-    deadlineAt: '2026-05-30',
     sourcePlatform: 'company_site',
   },
   'sample://naver-frontend': {
@@ -32,7 +30,6 @@ const SAMPLE_POSTINGS: Record<
     roleName: '프론트엔드 개발자',
     postingTitle: '네이버 | 프론트엔드 개발자',
     postingSummary: '사용자 경험 중심의 웹 인터페이스를 개발하고 성능 개선과 디자인 시스템 운영을 담당합니다.',
-    deadlineAt: '2026-06-07',
     sourcePlatform: 'company_site',
   },
   'sample://daangn-design': {
@@ -40,7 +37,6 @@ const SAMPLE_POSTINGS: Record<
     roleName: '프로덕트 디자이너',
     postingTitle: '당근 | 프로덕트 디자이너',
     postingSummary: '지역 기반 서비스의 핵심 사용자 흐름을 설계하고 제품 실험을 통해 UX를 개선합니다.',
-    deadlineAt: '2026-06-14',
     sourcePlatform: 'company_site',
   },
 }
@@ -85,14 +81,6 @@ function inferCompanyAndRole(title: string | null) {
   }
 
   return { companyName: null, roleName: title }
-}
-
-function extractDeadlineAt(html: string) {
-  const match = html.match(/(20\d{2})[.\-/](\d{1,2})[.\-/](\d{1,2})/)
-  if (!match) return null
-
-  const [, year, month, day] = match
-  return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
 }
 
 function isPrivateIpv4(hostname: string) {
@@ -202,7 +190,6 @@ export async function POST(request: NextRequest) {
       parsed_company_name: samplePosting.companyName,
       parsed_role_name: samplePosting.roleName,
       parsed_summary: samplePosting.postingSummary,
-      parsed_deadline_at: samplePosting.deadlineAt,
       parser_name: 'sample-parser',
     })
 
@@ -214,7 +201,6 @@ export async function POST(request: NextRequest) {
         roleName: samplePosting.roleName,
         postingTitle: samplePosting.postingTitle,
         postingSummary: samplePosting.postingSummary,
-        deadlineAt: samplePosting.deadlineAt,
         sourcePlatform: samplePosting.sourcePlatform,
         parserName: 'sample-parser',
       },
@@ -258,7 +244,6 @@ export async function POST(request: NextRequest) {
     extractMetaContent(html, 'og:description') ?? extractMetaContent(html, 'description'),
   )
   const { companyName, roleName } = inferCompanyAndRole(postingTitle)
-  const deadlineAt = extractDeadlineAt(html)
   const sourcePlatform = inferSourcePlatform(sourceUrl)
 
   await supabase.from('posting_parse_results').insert({
@@ -267,7 +252,6 @@ export async function POST(request: NextRequest) {
     parsed_company_name: companyName,
     parsed_role_name: roleName,
     parsed_summary: postingSummary,
-    parsed_deadline_at: deadlineAt,
     parser_name: 'metadata-parser',
   })
 
@@ -279,7 +263,6 @@ export async function POST(request: NextRequest) {
       roleName,
       postingTitle,
       postingSummary,
-      deadlineAt,
       sourcePlatform,
       parserName: 'metadata-parser',
     },

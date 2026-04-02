@@ -30,7 +30,6 @@ import {
   COMPANY_GROUP_LABELS,
 } from '@/constants/application-stage'
 import type { ApplicationStage } from '@/constants/application-stage'
-import { getApplicationDday } from '../utils/get-application-dday'
 import { differenceInCalendarDays, format } from 'date-fns'
 import { ko } from 'date-fns/locale'
 import { useAssetDetailQuery } from '@/features/materials/hooks/use-asset-detail-query'
@@ -178,8 +177,10 @@ export function ApplicationDetailPage({ id }: Props) {
   const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false)
   const [editingScheduleEventId, setEditingScheduleEventId] = useState<string | null>(null)
   const [scheduleType, setScheduleType] = useState<ScheduleFormOptionId>('coding_test')
-  const [scheduleDate, setScheduleDate] = useState('')
-  const [scheduleTime, setScheduleTime] = useState('')
+  const [scheduleStartDate, setScheduleStartDate] = useState('')
+  const [scheduleEndDate, setScheduleEndDate] = useState('')
+  const [scheduleStartTime, setScheduleStartTime] = useState('')
+  const [scheduleEndTime, setScheduleEndTime] = useState('')
   const [schedulePlace, setSchedulePlace] = useState('')
   const [scheduleMemo, setScheduleMemo] = useState('')
   const [isAssetLinkModalOpen, setIsAssetLinkModalOpen] = useState(false)
@@ -322,20 +323,24 @@ export function ApplicationDetailPage({ id }: Props) {
   function formatEventDate(startAt: string, endAt: string | null, allDay: boolean) {
     try {
       if (allDay) {
-        return format(new Date(startAt), 'yyyy. M. d', { locale: ko })
+        const start = format(new Date(startAt), 'yyyy. M. d', { locale: ko })
+        if (!endAt) return start
+        const end = format(new Date(endAt), 'yyyy. M. d', { locale: ko })
+        return `${start} - ${end}`
       }
 
       const start = format(new Date(startAt), 'yyyy. M. d HH:mm', { locale: ko })
       if (!endAt) return start
-      const end = format(new Date(endAt), 'HH:mm', { locale: ko })
+      const end = format(new Date(endAt), 'yyyy. M. d HH:mm', { locale: ko })
       return `${start} - ${end}`
     } catch {
       return '일정 미정'
     }
   }
 
-  function formatEventDday(startAt: string) {
-    const diff = differenceInCalendarDays(new Date(startAt), new Date())
+  function formatEventDday(startAt: string, endAt: string | null) {
+    const targetDate = endAt ?? startAt
+    const diff = differenceInCalendarDays(new Date(targetDate), new Date())
     if (diff < 0) return null
     if (diff === 0) return 'D-Day'
     return `D-${diff}`
@@ -345,8 +350,10 @@ export function ApplicationDetailPage({ id }: Props) {
     const defaults = getCurrentScheduleDefaults()
     setEditingScheduleEventId(null)
     setScheduleType('coding_test')
-    setScheduleDate(defaults.date)
-    setScheduleTime(defaults.time)
+    setScheduleStartDate(defaults.date)
+    setScheduleEndDate('')
+    setScheduleStartTime(defaults.time)
+    setScheduleEndTime('')
     setSchedulePlace('')
     setScheduleMemo('')
   }
@@ -361,8 +368,10 @@ export function ApplicationDetailPage({ id }: Props) {
 
     setEditingScheduleEventId(event.id)
     setScheduleType(getScheduleOptionIdFromEvent(event))
-    setScheduleDate(format(new Date(event.startAt), 'yyyy-MM-dd'))
-    setScheduleTime(event.allDay ? '' : format(new Date(event.startAt), 'HH:mm'))
+    setScheduleStartDate(format(new Date(event.startAt), 'yyyy-MM-dd'))
+    setScheduleEndDate(event.endAt ? format(new Date(event.endAt), 'yyyy-MM-dd') : '')
+    setScheduleStartTime(event.allDay ? '' : format(new Date(event.startAt), 'HH:mm'))
+    setScheduleEndTime(event.endAt && !event.allDay ? format(new Date(event.endAt), 'HH:mm') : '')
     setSchedulePlace(parsedDescription.place)
     setScheduleMemo(parsedDescription.memo)
     setIsScheduleModalOpen(true)
@@ -538,15 +547,36 @@ export function ApplicationDetailPage({ id }: Props) {
   }
 
   async function handleSaveSchedule() {
-    if (!scheduleDate || !scheduleTime) {
+    if (!scheduleStartDate || !scheduleStartTime) {
+      toast.error('시작 날짜와 시간을 입력해주세요')
+      return
+    }
+
+    if (scheduleEndDate && scheduleEndDate < scheduleStartDate) {
+      toast.error('종료 날짜는 시작 날짜보다 빠를 수 없어요')
       return
     }
 
     const scheduleOption = getScheduleFormOption(scheduleType)
+    const startAt = new Date(`${scheduleStartDate}T${scheduleStartTime}:00`).toISOString()
+    const resolvedEndDate = scheduleEndDate || (scheduleEndTime ? scheduleStartDate : '')
+    const resolvedEndTime = scheduleEndTime || (scheduleEndDate ? scheduleStartTime : '')
+    const endAt = resolvedEndDate && resolvedEndTime
+      ? new Date(`${resolvedEndDate}T${resolvedEndTime}:00`).toISOString()
+      : editingScheduleEventId
+        ? null
+        : undefined
+
+    if (endAt && new Date(endAt) < new Date(startAt)) {
+      toast.error('종료 시점은 시작 시점보다 빠를 수 없어요')
+      return
+    }
+
     const input = {
       title: scheduleOption.title,
       type: scheduleOption.eventType,
-      startAt: new Date(`${scheduleDate}T${scheduleTime}:00`).toISOString(),
+      startAt,
+      endAt,
       description: [schedulePlace.trim(), scheduleMemo.trim()].filter(Boolean).join(' · ') || undefined,
       stage: scheduleOption.stage,
     }
@@ -701,7 +731,6 @@ export function ApplicationDetailPage({ id }: Props) {
   const stageLabel = stageDisplay.label
   const stageBadgeClass = stageDisplay.badgeClass
   const resultLabel = RESULT_STATUS_LABELS[application.resultStatus]
-  const dday = getApplicationDday(application.deadlineAt)
   const companyInitial = application.companyName.slice(0, 2)
 
   const handleStageChange = (nextStage: ApplicationStage) => {
@@ -777,11 +806,6 @@ export function ApplicationDetailPage({ id }: Props) {
                 <path d="M1 2.5L4 5.5L7 2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
             </button>
-            {dday.label && (
-              <span className={`rounded-[4px] px-1.5 py-0.5 text-[11.5px] font-semibold ${dday.cssClass}`}>
-                {dday.label}
-              </span>
-            )}
             {application.employmentType && (
               <span className="inline-flex items-center rounded-[6px] bg-[var(--color-surface-alt)] px-2 py-0.5 text-[12px] font-medium text-[var(--color-text-secondary)]">
                 {application.employmentType}
@@ -795,16 +819,15 @@ export function ApplicationDetailPage({ id }: Props) {
           </div>
 
           <div className="mt-4 grid grid-cols-2 border-t border-[var(--color-border-subtle)] pt-4 md:flex">
-            {[
-              { label: '지원일', value: formatDate(application.appliedAt), sub: formatDateSub(application.appliedAt) },
-              { label: '마감일', value: formatDate(application.deadlineAt), sub: dday.label ?? '—' },
-              { label: '현재 단계', value: stageLabel, sub: application.lastActivityAt ? formatDate(application.lastActivityAt) : '—' },
-              { label: '결과', value: resultLabel, sub: application.resultAnnouncedAt ? formatDate(application.resultAnnouncedAt) : '—' },
-            ].map((item, i) => (
-              <div
-                key={i}
-                className={`flex flex-1 flex-col gap-[3px] px-3 py-3 md:px-5 md:py-0 ${i === 0 ? 'md:pl-0' : ''} ${i % 2 === 0 ? 'pl-0' : ''} ${i < 2 ? 'border-b border-[var(--color-border-subtle)] md:border-b-0' : ''} ${i === 0 || i === 2 ? 'border-r border-[var(--color-border-subtle)] md:border-r md:border-[var(--color-border-subtle)]' : ''} ${i < 3 ? 'md:border-r md:border-[var(--color-border-subtle)]' : ''}`}
-              >
+              {[
+                { label: '지원일', value: formatDate(application.appliedAt), sub: formatDateSub(application.appliedAt) },
+                { label: '현재 단계', value: stageLabel, sub: application.lastActivityAt ? formatDate(application.lastActivityAt) : '—' },
+                { label: '결과', value: resultLabel, sub: application.resultAnnouncedAt ? formatDate(application.resultAnnouncedAt) : '—' },
+              ].map((item, i) => (
+                <div
+                  key={i}
+                  className={`flex flex-1 flex-col gap-[3px] px-3 py-3 md:px-5 md:py-0 ${i === 0 ? 'pl-0 md:pl-0' : ''} ${i < 2 ? 'border-b border-[var(--color-border-subtle)] md:border-b-0 md:border-r md:border-[var(--color-border-subtle)]' : ''}`}
+                >
                 <span className="text-[11px] font-semibold uppercase tracking-[0.4px] text-[var(--color-text-tertiary)]">
                   {item.label}
                 </span>
@@ -873,7 +896,6 @@ export function ApplicationDetailPage({ id }: Props) {
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {[
-                    { label: '마감일', value: formatDate(application.deadlineAt) },
                     { label: '플랫폼', value: application.sourcePlatform ? SOURCE_PLATFORM_LABELS[application.sourcePlatform] : null },
                     { label: '고용형태', value: application.employmentType },
                     { label: '직군', value: application.roleName },
@@ -1052,7 +1074,7 @@ export function ApplicationDetailPage({ id }: Props) {
                 ) : (
                   <div className="flex flex-col">
                     {scheduleEvents.map((event, index) => {
-                      const eventDday = formatEventDday(event.startAt)
+                      const eventDday = formatEventDday(event.startAt, event.endAt)
 
                       return (
                         <div key={event.id} className={`flex gap-3 py-3 ${index < scheduleEvents.length - 1 ? 'border-b border-[var(--color-border-subtle)]' : ''}`}>
@@ -1564,12 +1586,57 @@ export function ApplicationDetailPage({ id }: Props) {
               </label>
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 <label className="grid gap-1.5 text-[12.5px] font-medium text-[var(--color-text-secondary)]">
-                  날짜
-                  <input value={scheduleDate} onChange={(e) => setScheduleDate(e.target.value)} type="date" className="h-10 rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] outline-none" />
+                  시작 날짜
+                  <input value={scheduleStartDate} onChange={(e) => setScheduleStartDate(e.target.value)} type="date" className="h-10 rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] outline-none" />
                 </label>
                 <label className="grid gap-1.5 text-[12.5px] font-medium text-[var(--color-text-secondary)]">
-                  시간
-                  <input value={scheduleTime} onChange={(e) => setScheduleTime(e.target.value)} type="time" className="h-10 rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] outline-none" />
+                  종료 날짜 (선택)
+                  <div className="relative">
+                    <input
+                      value={scheduleEndDate}
+                      onChange={(e) => setScheduleEndDate(e.target.value)}
+                      type="date"
+                      className={`h-10 w-full rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] outline-none ${scheduleEndDate ? 'pr-9' : ''}`}
+                    />
+                    {scheduleEndDate ? (
+                      <button
+                        type="button"
+                        aria-label="종료 날짜 삭제"
+                        onClick={() => setScheduleEndDate('')}
+                        className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-[12px] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-text-primary)]"
+                      >
+                        ×
+                      </button>
+                    ) : null}
+                  </div>
+                </label>
+              </div>
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <label className="grid gap-1.5 text-[12.5px] font-medium text-[var(--color-text-secondary)]">
+                  시작 시간
+                  <input value={scheduleStartTime} onChange={(e) => setScheduleStartTime(e.target.value)} type="time" className="h-10 rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] outline-none" />
+                </label>
+                <label className="grid gap-1.5 text-[12.5px] font-medium text-[var(--color-text-secondary)]">
+                  종료 시간 (선택)
+                  <div className="relative">
+                    <input
+                      value={scheduleEndTime}
+                      onChange={(e) => setScheduleEndTime(e.target.value)}
+                      type="time"
+                      min={!scheduleEndDate || scheduleEndDate === scheduleStartDate ? scheduleStartTime : undefined}
+                      className={`h-10 w-full rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] outline-none ${scheduleEndTime ? 'pr-9' : ''}`}
+                    />
+                    {scheduleEndTime ? (
+                      <button
+                        type="button"
+                        aria-label="종료 시간 삭제"
+                        onClick={() => setScheduleEndTime('')}
+                        className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-[12px] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-text-primary)]"
+                      >
+                        ×
+                      </button>
+                    ) : null}
+                  </div>
                 </label>
               </div>
               <label className="grid gap-1.5 text-[12.5px] font-medium text-[var(--color-text-secondary)]">

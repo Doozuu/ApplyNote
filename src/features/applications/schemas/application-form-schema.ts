@@ -31,7 +31,6 @@ export const createApplicationSchema = z.object({
   currentStage: currentStageSchema,
   resultStatus: z.enum(['pending', 'passed', 'failed', 'cancelled']).optional(),
   appliedAt: z.string().nullish(),
-  deadlineAt: z.string().nullish(),
   notes: z.string().nullish(),
 })
 
@@ -49,7 +48,7 @@ export const applicationFilterSchema = z.object({
   industry: z.string().optional(),
   sourcePlatform: z.enum(['saramin', 'jobkorea', 'wanted', 'linkedin', 'company_site', 'other']).optional(),
   scope: z.enum(['all', 'active', 'this_week', 'result_followup', 'ended']).optional(),
-  sortBy: z.enum(['updated_at', 'deadline_at', 'created_at', 'company_name']).optional(),
+  sortBy: z.enum(['updated_at', 'created_at', 'company_name']).optional(),
   order: z.enum(['asc', 'desc']).optional(),
   page: z.coerce.number().int().min(1).optional(),
   pageSize: z.coerce.number().int().min(1).max(100).optional(),

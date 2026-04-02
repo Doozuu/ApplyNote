@@ -9,7 +9,7 @@ const createScheduleSchema = z.object({
   title: z.string().min(1, '일정 이름을 입력해주세요'),
   type: z.enum(['deadline', 'submission', 'coding_test', 'assignment', 'interview', 'result_expected', 'custom']),
   startAt: z.string().datetime('올바른 날짜/시간을 입력해주세요'),
-  endAt: z.string().datetime('올바른 날짜/시간을 입력해주세요').optional(),
+  endAt: z.string().datetime('올바른 날짜/시간을 입력해주세요').optional().nullable(),
   description: z.string().optional(),
   stage: z.enum(APPLICATION_STAGES as [typeof APPLICATION_STAGES[number], ...typeof APPLICATION_STAGES[number][]]).optional(),
 })

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
-import { addDays, endOfMonth, endOfWeek, format, isSameDay, isToday, parseISO, startOfMonth, startOfWeek } from 'date-fns'
+import { addDays, endOfMonth, endOfWeek, format, isSameDay, isToday, parseISO, startOfDay, startOfMonth, startOfWeek } from 'date-fns'
 import { ko } from 'date-fns/locale'
 import { toast } from 'sonner'
 import { useApplicationsQuery } from '@/features/applications/hooks/use-applications-query'
@@ -54,6 +54,20 @@ function formatDateKey(date: Date) {
   return format(date, 'yyyy-MM-dd')
 }
 
+function getEventRangeDates(event: Pick<EventItem, 'startAt' | 'endAt'>) {
+  const start = startOfDay(parseISO(event.startAt))
+  const end = startOfDay(parseISO(event.endAt ?? event.startAt))
+  const dates: Date[] = []
+  let cursor = start
+
+  while (cursor <= end) {
+    dates.push(cursor)
+    cursor = addDays(cursor, 1)
+  }
+
+  return dates
+}
+
 function formatTimeLabel(event: EventItem) {
   if (event.allDay) return '종일'
   return format(parseISO(event.startAt), 'HH:mm', { locale: ko })
@@ -79,8 +93,10 @@ export function CalendarPage({ initialDate }: CalendarPageProps = {}) {
   const [editingEventId, setEditingEventId] = useState<string | null>(null)
   const [selectedApplicationId, setSelectedApplicationId] = useState('')
   const [scheduleOptionId, setScheduleOptionId] = useState<ScheduleFormOptionId>('deadline')
-  const [date, setDate] = useState(formatDateKey(today))
-  const [time, setTime] = useState('')
+  const [startDate, setStartDate] = useState(formatDateKey(today))
+  const [endDate, setEndDate] = useState('')
+  const [startTime, setStartTime] = useState('')
+  const [endTime, setEndTime] = useState('')
   const [note, setNote] = useState('')
 
   const monthStart = startOfMonth(currentDate)
@@ -130,6 +146,16 @@ export function CalendarPage({ initialDate }: CalendarPageProps = {}) {
 
   const eventsByDate = useMemo(() => {
     return visibleEvents.reduce<Record<string, EventItem[]>>((acc, event) => {
+      for (const date of getEventRangeDates(event)) {
+        const key = formatDateKey(date)
+        acc[key] = [...(acc[key] ?? []), event]
+      }
+      return acc
+    }, {})
+  }, [visibleEvents])
+
+  const listEventsByDate = useMemo(() => {
+    return visibleEvents.reduce<Record<string, EventItem[]>>((acc, event) => {
       const key = formatDateKey(parseISO(event.startAt))
       acc[key] = [...(acc[key] ?? []), event]
       return acc
@@ -160,15 +186,17 @@ export function CalendarPage({ initialDate }: CalendarPageProps = {}) {
     setEditingEventId(null)
     setSelectedApplicationId('')
     setScheduleOptionId('deadline')
-    setDate(formatDateKey(now))
-    setTime(format(now, 'HH:mm'))
+    setStartDate(formatDateKey(now))
+    setEndDate('')
+    setStartTime(format(now, 'HH:mm'))
+    setEndTime('')
     setNote('')
   }
 
   function openCreateModal(targetDate: Date) {
     resetForm()
     setSelectedDate(targetDate)
-    setDate(formatDateKey(targetDate))
+    setStartDate(formatDateKey(targetDate))
     setIsAddModalOpen(true)
   }
 
@@ -180,18 +208,38 @@ export function CalendarPage({ initialDate }: CalendarPageProps = {}) {
       SCHEDULE_FORM_OPTIONS.find((option) => option.eventType === event.type)?.id ??
       'custom',
     )
-    setDate(formatDateKey(parseISO(event.startAt)))
-    setTime(event.allDay ? '' : format(parseISO(event.startAt), 'HH:mm'))
+    setStartDate(formatDateKey(parseISO(event.startAt)))
+    setEndDate(event.endAt ? formatDateKey(parseISO(event.endAt)) : '')
+    setStartTime(event.allDay ? '' : format(parseISO(event.startAt), 'HH:mm'))
+    setEndTime(event.endAt && !event.allDay ? format(parseISO(event.endAt), 'HH:mm') : '')
     setNote(event.description ?? '')
     setIsAddModalOpen(true)
   }
 
   async function handleSaveEvent() {
-    if (!selectedApplicationId || !date) {
+    if (!selectedApplicationId || !startDate) {
       return
     }
 
-    const startAt = new Date(`${date}T${time || '09:00'}:00`).toISOString()
+    if (endDate && endDate < startDate) {
+      toast.error('종료 날짜는 시작 날짜보다 빠를 수 없어요')
+      return
+    }
+
+    const startAt = new Date(`${startDate}T${startTime || '09:00'}:00`).toISOString()
+    const resolvedEndDate = endDate || (endTime ? startDate : '')
+    const resolvedEndTime = endTime || (endDate ? (startTime || '09:00') : '')
+    const endAt = resolvedEndDate && resolvedEndTime
+      ? new Date(`${resolvedEndDate}T${resolvedEndTime}:00`).toISOString()
+      : editingEventId
+        ? null
+        : undefined
+
+    if (endAt && new Date(endAt) < new Date(startAt)) {
+      toast.error('종료 시점은 시작 시점보다 빠를 수 없어요')
+      return
+    }
+
     const scheduleOption = getScheduleFormOption(scheduleOptionId)
     const input = {
       applicationId: selectedApplicationId,
@@ -199,6 +247,7 @@ export function CalendarPage({ initialDate }: CalendarPageProps = {}) {
       type: scheduleOption.eventType,
       stage: scheduleOption.stage,
       startAt,
+      endAt,
       description: note.trim() || undefined,
     }
 
@@ -477,11 +526,27 @@ export function CalendarPage({ initialDate }: CalendarPageProps = {}) {
                       {day.getDate()}
                     </span>
                     <div className="w-full space-y-1">
-                      {dayEvents.slice(0, isMobile ? 2 : 3).map((event) => (
-                        <div key={event.id} className={`truncate rounded-[4px] px-1 py-0.5 text-[10px] font-medium md:px-1.5 md:text-[11.5px] ${typeClasses[event.type]}`}>
-                          {event.allDay ? '' : `${formatTimeLabel(event)} `}{event.title}
-                        </div>
-                      ))}
+                      {dayEvents.slice(0, isMobile ? 2 : 3).map((event) => {
+                        const rangeStart = startOfDay(parseISO(event.startAt))
+                        const rangeEnd = startOfDay(parseISO(event.endAt ?? event.startAt))
+                        const isRangeStart = isSameDay(rangeStart, day)
+                        const isRangeEnd = isSameDay(rangeEnd, day)
+                        const isMultiDay = !isSameDay(rangeStart, rangeEnd)
+                        const shapeClass = !isMultiDay
+                          ? 'rounded-[4px]'
+                          : isRangeStart
+                            ? 'rounded-l-[4px] rounded-r-[1px]'
+                            : isRangeEnd
+                              ? 'rounded-l-[1px] rounded-r-[4px]'
+                              : 'rounded-none'
+
+                        return (
+                          <div key={`${event.id}-${key}`} className={`truncate px-1 py-0.5 text-[10px] font-medium md:px-1.5 md:text-[11.5px] ${typeClasses[event.type]} ${shapeClass}`}>
+                            {isRangeStart && !event.allDay ? `${formatTimeLabel(event)} ` : ''}
+                            {event.title}
+                          </div>
+                        )
+                      })}
                       {isMobile && dayEvents.length > 2 ? (
                         <div className="truncate px-1 text-[10px] font-medium text-[var(--color-text-tertiary)]">
                           +{dayEvents.length - 2}개 더보기
@@ -552,7 +617,7 @@ export function CalendarPage({ initialDate }: CalendarPageProps = {}) {
             </div>
           ) : (
             <div className="flex-1 overflow-y-auto px-4 pb-6 md:px-7 md:pb-8">
-              {Object.entries(eventsByDate).map(([key, dayEvents]) => (
+              {Object.entries(listEventsByDate).map(([key, dayEvents]) => (
                 <div key={key} className="mt-6">
                   <div className="mb-2 flex items-center gap-3">
                     <div className={`flex h-9 w-9 items-center justify-center rounded-full text-[16px] font-bold ${key === formatDateKey(today) ? 'bg-[var(--color-primary)] text-white' : 'bg-[var(--color-surface)] text-[var(--color-text-primary)]'}`}>
@@ -679,15 +744,67 @@ export function CalendarPage({ initialDate }: CalendarPageProps = {}) {
             <div className="mb-3 grid grid-cols-1 gap-2.5 md:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="event-date" className="text-[12px] font-medium text-[var(--color-text-secondary)]">
-                  날짜 <span className="text-[var(--color-destructive)]">*</span>
+                  시작 날짜 <span className="text-[var(--color-destructive)]">*</span>
                 </label>
-                <input id="event-date" type="date" className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] px-3 text-[13.5px]" value={date} onChange={(event) => setDate(event.target.value)} />
+                <input id="event-date" type="date" className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] px-3 text-[13.5px]" value={startDate} onChange={(event) => setStartDate(event.target.value)} />
               </div>
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="event-time" className="text-[12px] font-medium text-[var(--color-text-secondary)]">
-                  시간 <span className="text-[var(--color-destructive)]">*</span>
+                <label htmlFor="event-end-date" className="text-[12px] font-medium text-[var(--color-text-secondary)]">
+                  종료 날짜 (선택)
                 </label>
-                <input id="event-time" type="time" className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] px-3 text-[13.5px]" value={time} onChange={(event) => setTime(event.target.value)} />
+                <div className="relative">
+                  <input
+                    id="event-end-date"
+                    type="date"
+                    className={`h-[38px] w-full rounded-[var(--radius)] border border-[var(--color-border)] px-3 text-[13.5px] ${endDate ? 'pr-9' : ''}`}
+                    value={endDate}
+                    onChange={(event) => setEndDate(event.target.value)}
+                  />
+                  {endDate ? (
+                    <button
+                      type="button"
+                      aria-label="종료 날짜 삭제"
+                      onClick={() => setEndDate('')}
+                      className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-[12px] text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface)] hover:text-[var(--color-text-primary)]"
+                    >
+                      ×
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+
+            <div className="mb-3 grid grid-cols-1 gap-2.5 md:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="event-time" className="text-[12px] font-medium text-[var(--color-text-secondary)]">
+                  시작 시간 <span className="text-[var(--color-destructive)]">*</span>
+                </label>
+                <input id="event-time" type="time" className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] px-3 text-[13.5px]" value={startTime} onChange={(event) => setStartTime(event.target.value)} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="event-end-time" className="text-[12px] font-medium text-[var(--color-text-secondary)]">
+                  종료 시간 (선택)
+                </label>
+                <div className="relative">
+                  <input
+                    id="event-end-time"
+                    type="time"
+                    min={!endDate || endDate === startDate ? (startTime || '09:00') : undefined}
+                    className={`h-[38px] w-full rounded-[var(--radius)] border border-[var(--color-border)] px-3 text-[13.5px] ${endTime ? 'pr-9' : ''}`}
+                    value={endTime}
+                    onChange={(event) => setEndTime(event.target.value)}
+                  />
+                  {endTime ? (
+                    <button
+                      type="button"
+                      aria-label="종료 시간 삭제"
+                      onClick={() => setEndTime('')}
+                      className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-[12px] text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface)] hover:text-[var(--color-text-primary)]"
+                    >
+                      ×
+                    </button>
+                  ) : null}
+                </div>
               </div>
             </div>
 
@@ -699,7 +816,7 @@ export function CalendarPage({ initialDate }: CalendarPageProps = {}) {
 
             <ResponsiveModalFooter className="flex justify-end gap-2 border-t border-[var(--color-border-subtle)] px-4 pt-3 md:px-6">
               <button type="button" onClick={() => setIsAddModalOpen(false)} className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] px-4 text-[13px] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface)]">취소</button>
-              <button type="button" disabled={!selectedApplicationId || !date || !time} onClick={handleSaveEvent} className="h-[38px] rounded-[var(--radius)] bg-[var(--color-primary)] px-5 text-[13.5px] font-semibold text-white hover:bg-[var(--color-primary-hover)] disabled:opacity-60">저장하기</button>
+              <button type="button" disabled={!selectedApplicationId || !startDate || !startTime} onClick={handleSaveEvent} className="h-[38px] rounded-[var(--radius)] bg-[var(--color-primary)] px-5 text-[13.5px] font-semibold text-white hover:bg-[var(--color-primary-hover)] disabled:opacity-60">저장하기</button>
             </ResponsiveModalFooter>
         </ResponsiveModal>
       ) : null}

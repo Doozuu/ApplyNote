@@ -86,6 +86,21 @@ vi.mock('../hooks/use-events-query', () => ({
         companyName: '당근',
         roleName: '프론트엔드',
       },
+      {
+        id: 'event-4',
+        applicationId: 'app-1',
+        type: 'custom',
+        stage: null,
+        title: '오프사이트 워크숍',
+        description: null,
+        startAt: '2026-03-27T10:00:00+09:00',
+        endAt: '2026-03-29T18:00:00+09:00',
+        allDay: false,
+        status: 'scheduled',
+        reminderOffsetDays: [],
+        companyName: '라인플러스',
+        roleName: '프론트엔드',
+      },
     ],
     isLoading: false,
     isError: false,
@@ -211,6 +226,12 @@ describe('CalendarPage', () => {
     expect(screen.getAllByText('서류 마감').length).toBeGreaterThan(0)
   })
 
+  it('shows multi-day events across each day in month view', () => {
+    render(<CalendarPage initialDate={new Date('2026-03-28T09:00:00+09:00')} />)
+
+    expect(screen.getAllByText('오프사이트 워크숍').length).toBeGreaterThan(1)
+  })
+
   it('starts in list view on mobile', async () => {
     vi.mocked(window.matchMedia).mockImplementation((query: string) => ({
       matches: query === '(max-width: 767px)',
@@ -238,8 +259,8 @@ describe('CalendarPage', () => {
     await user.click(screen.getByRole('button', { name: '캘린더 3월 28일' }))
 
     expect(screen.getByText('3월 28일')).toBeInTheDocument()
-    expect(screen.getByText('라인플러스 · 프론트엔드')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '지원 상세 보기 →' })).toHaveAttribute('href', '/applications/app-1')
+    expect(screen.getAllByText('라인플러스 · 프론트엔드').length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('link', { name: '지원 상세 보기 →' })[0]).toHaveAttribute('href', '/applications/app-1')
   })
 
   it('renders notification button and can close the detail panel', async () => {
@@ -288,8 +309,8 @@ describe('CalendarPage', () => {
     })
     await user.selectOptions(screen.getByLabelText(/지원 항목/), 'app-1')
     await user.selectOptions(screen.getByLabelText(/일정 유형/), 'final_interview')
-    fireEvent.change(screen.getByLabelText(/날짜/), { target: { value: '2026-04-10' } })
-    fireEvent.change(screen.getByLabelText(/시간/), { target: { value: '15:00' } })
+    fireEvent.change(screen.getByLabelText(/시작 날짜/), { target: { value: '2026-04-10' } })
+    fireEvent.change(screen.getByLabelText(/시작 시간/), { target: { value: '15:00' } })
     await user.type(screen.getByLabelText(/메모/), '판교 오피스 방문')
     await user.click(screen.getByRole('button', { name: '저장하기' }))
 
@@ -300,6 +321,7 @@ describe('CalendarPage', () => {
         type: 'interview',
         stage: 'final_interview',
         startAt: new Date('2026-04-10T15:00:00').toISOString(),
+        endAt: undefined,
         description: '판교 오피스 방문',
       })
     })
@@ -311,7 +333,7 @@ describe('CalendarPage', () => {
 
     render(<CalendarPage initialDate={new Date('2026-03-28T09:00:00+09:00')} />)
 
-    await user.click(screen.getByRole('button', { name: '수정' }))
+    await user.click(screen.getAllByRole('button', { name: '수정' })[0]!)
 
     await waitFor(() => {
       expect(screen.getByLabelText(/지원 항목/)).toBeInTheDocument()
@@ -338,7 +360,7 @@ describe('CalendarPage', () => {
 
     render(<CalendarPage initialDate={new Date('2026-03-28T09:00:00+09:00')} />)
 
-    await user.click(screen.getByRole('button', { name: '삭제' }))
+    await user.click(screen.getAllByRole('button', { name: '삭제' })[0]!)
 
     await waitFor(() => {
       expect(mockDeleteEventMutateAsync).toHaveBeenCalledWith('event-1')
