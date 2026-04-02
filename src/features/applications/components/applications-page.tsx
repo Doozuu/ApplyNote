@@ -195,8 +195,12 @@ export function ApplicationsPage() {
     const shouldDelete = window.confirm('지원을 삭제할까요?')
     if (!shouldDelete) return
 
-    await deleteApplication({ id })
-    toast.success('지원이 삭제되었어요')
+    try {
+      await deleteApplication({ id })
+      toast.success('지원이 삭제되었어요')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '지원을 삭제하지 못했습니다.')
+    }
   }
 
   const hasActiveFilters =
