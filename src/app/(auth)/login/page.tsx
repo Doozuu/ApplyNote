@@ -24,7 +24,7 @@ export default async function LoginPage({ searchParams }: Props) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[var(--color-surface)] px-4 pt-14">
       {/* Topbar */}
-      <header className="fixed left-0 right-0 top-0 z-50 flex h-14 items-center border-b border-[var(--color-border-subtle)] bg-white/90 px-10 backdrop-blur-md">
+      <header className="fixed left-0 right-0 top-0 z-50 flex h-14 items-center border-b border-[var(--color-border-subtle)] bg-white/90 px-4 backdrop-blur-md md:px-10">
         <Link href="/" className="flex items-center gap-2 no-underline">
           <ApplyNoteLogo />
         </Link>

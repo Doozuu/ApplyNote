@@ -166,12 +166,12 @@ export default function Home() {
           isScrolled ? 'shadow-[0_1px_16px_rgba(0,0,0,0.06)]' : ''
         }`}
         >
-          <div className="mx-auto flex h-full max-w-[var(--max-width-landing)] items-center gap-0 px-10">
-            <Link href="/" className="mr-12 flex shrink-0 items-center gap-2 no-underline">
-              <ApplyNoteLogo />
+          <div className="mx-auto flex h-full max-w-[var(--max-width-landing)] items-center gap-0 px-4 md:px-10">
+            <Link href="/" className="mr-4 flex shrink-0 items-center gap-2 no-underline md:mr-12">
+              <ApplyNoteLogo textClassName="text-[15px] md:text-[16px]" />
             </Link>
 
-            <div className="flex flex-1 items-center gap-0.5">
+            <div className="hidden flex-1 items-center gap-0.5 md:flex">
               <a href="#flow" className="rounded-[var(--radius-sm)] px-3 py-1.5 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-text-primary)]">
                 기능
               </a>
@@ -180,13 +180,13 @@ export default function Home() {
               </a>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="ml-auto flex items-center gap-1.5 md:gap-2">
               {!isAuthenticated ? (
-                <Link href="/login" className="rounded-[var(--radius-sm)] px-3 py-1.5 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-text-primary)]">
+                <Link href="/login" className="whitespace-nowrap rounded-[var(--radius-sm)] px-2 py-1.5 text-[12.5px] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-text-primary)] md:px-3 md:text-[13px]">
                   로그인
                 </Link>
               ) : null}
-              <Link href="/login" className="inline-flex h-9 items-center gap-1 rounded-[var(--radius)] bg-[var(--color-primary)] px-[18px] text-[13px] font-semibold text-white transition-colors hover:bg-[var(--color-primary-hover)]">
+              <Link href="/login" className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-[var(--radius)] bg-[var(--color-primary)] px-3 text-[12.5px] font-semibold text-white transition-colors hover:bg-[var(--color-primary-hover)] md:px-[18px] md:text-[13px]">
                 시작하기 <span aria-hidden="true">→</span>
               </Link>
             </div>
@@ -224,7 +224,6 @@ export default function Home() {
                 minHeight="min-h-[260px]"
               />
             </div>
-            <div className="h-24 w-24 rounded-full bg-[var(--color-primary-soft)] opacity-70 md:hidden" />
           </div>
         </div>
       </section>
@@ -243,8 +242,8 @@ export default function Home() {
           {flowBlocks.map((block) => (
             <div
               key={block.step}
-              className={`grid grid-cols-2 items-center gap-20 border-t border-[var(--color-border-subtle)] py-14 last:border-b ${
-                block.reverse ? '[&>*:first-child]:order-2 [&>*:last-child]:order-1' : ''
+              className={`grid grid-cols-1 items-center gap-8 border-t border-[var(--color-border-subtle)] py-10 md:grid-cols-2 md:gap-20 md:py-14 last:border-b ${
+                block.reverse ? 'md:[&>*:first-child]:order-2 md:[&>*:last-child]:order-1' : ''
               }`}
             >
               <div>

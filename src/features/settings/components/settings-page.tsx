@@ -129,9 +129,11 @@ export function SettingsPage({
 
   return (
     <>
-      <div className="sticky top-0 z-40 flex h-[64px] items-center border-b border-[var(--color-border-subtle)] bg-white px-4 md:px-8">
-        <MobileSidebarToggle />
-        <div className="flex-1 text-[15px] font-semibold text-[var(--color-text-primary)]">설정</div>
+      <div className="flex h-auto shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] bg-white px-4 py-3 md:h-[64px] md:px-8 md:py-0">
+        <div className="flex items-center gap-2.5">
+          <MobileSidebarToggle />
+          <div className="text-[15px] font-semibold text-[var(--color-text-primary)]">설정</div>
+        </div>
         <NotificationBell />
       </div>
 
