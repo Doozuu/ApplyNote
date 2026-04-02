@@ -964,7 +964,7 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
           onClose={() => { setViewerAsset(null); setViewerSignedUrl(null); resetViewerEditState() }}
           overlayClassName="z-[160] bg-[rgba(15,17,23,0.45)] md:p-4"
           panelClassName="bg-transparent md:bg-transparent"
-          dialogClassName="flex flex-1"
+          dialogClassName="flex flex-1 md:items-center md:justify-center"
           role={null}
           ariaLabel={
             viewerAsset.type === 'interview_note'
@@ -1222,6 +1222,7 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
           onClose={() => { setLinkTargetAsset(null); setSelectedLinkApplicationIds([]) }}
           overlayClassName="z-[170] bg-[rgba(15,17,23,0.45)] md:p-4"
           panelClassName="shadow-[0_20px_60px_rgba(0,0,0,0.15)] md:max-w-[620px] md:rounded-[var(--radius-xl)]"
+          dialogClassName="flex min-h-0 flex-1 flex-col"
           ariaLabel="지원서에 연결"
         >
             <div className="flex items-center gap-3 border-b border-[var(--color-border-subtle)] px-4 py-4 md:px-6 md:py-5">
@@ -1231,31 +1232,33 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
               </div>
               <button type="button" onClick={() => { setLinkTargetAsset(null); setSelectedLinkApplicationIds([]) }} className="text-[18px] text-[var(--color-text-tertiary)]">×</button>
             </div>
-            <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4 md:px-6 md:py-5">
-              {linkableApplications.map((application) => {
-                const checked = selectedLinkApplicationIds.includes(application.id)
+            <div className="flex min-h-0 flex-1 flex-col px-4 py-4 md:px-6 md:py-5">
+              <div className="max-h-[320px] space-y-3 overflow-y-auto pr-1 md:max-h-[420px]">
+                {linkableApplications.map((application) => {
+                  const checked = selectedLinkApplicationIds.includes(application.id)
 
-                return (
-                  <label
-                    key={application.id}
-                    className={`flex cursor-pointer items-center gap-3 rounded-[var(--radius)] border px-4 py-3 ${
-                      checked ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]' : 'border-[var(--color-border-subtle)] bg-white'
-                    }`}
-                  >
-                    <input
-                      aria-label={`${application.companyName} · ${application.roleName}`}
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleLinkApplication(application.id)}
-                      className="h-4 w-4"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[13px] font-medium text-[var(--color-text-primary)]">{application.companyName}</div>
-                      <div className="text-[12px] text-[var(--color-text-tertiary)]">{application.roleName}</div>
-                    </div>
-                  </label>
-                )
-              })}
+                  return (
+                    <label
+                      key={application.id}
+                      className={`flex cursor-pointer items-center gap-3 rounded-[var(--radius)] border px-4 py-3 ${
+                        checked ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]' : 'border-[var(--color-border-subtle)] bg-white'
+                      }`}
+                    >
+                      <input
+                        aria-label={`${application.companyName} · ${application.roleName}`}
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleLinkApplication(application.id)}
+                        className="h-4 w-4"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[13px] font-medium text-[var(--color-text-primary)]">{application.companyName}</div>
+                        <div className="text-[12px] text-[var(--color-text-tertiary)]">{application.roleName}</div>
+                      </div>
+                    </label>
+                  )
+                })}
+              </div>
             </div>
             <div className="flex justify-end gap-2 border-t border-[var(--color-border-subtle)] px-4 py-4 md:px-6">
               <button type="button" onClick={() => { setLinkTargetAsset(null); setSelectedLinkApplicationIds([]) }} className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] px-4 text-[13px] text-[var(--color-text-secondary)]">
@@ -1273,13 +1276,14 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
           onClose={closeCreateModal}
           overlayClassName="z-[200] bg-[rgba(15,17,23,0.45)] md:p-4"
           panelClassName="overflow-hidden shadow-[0_20px_60px_rgba(0,0,0,0.15)] md:max-h-[calc(100vh-48px)] md:w-[560px] md:rounded-[var(--radius-xl)]"
+          dialogClassName="flex min-h-0 flex-1 flex-col"
           ariaLabel="자료 추가"
         >
             <div className="shrink-0 flex items-center gap-3 border-b border-[var(--color-border-subtle)] px-4 py-4 md:px-6 md:py-5">
               <div className="flex-1 text-[16px] font-bold text-[var(--color-text-primary)]">자료 추가</div>
               <button type="button" onClick={closeCreateModal} className="text-[18px] text-[var(--color-text-tertiary)]">×</button>
             </div>
-            <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 py-4 md:px-6 md:py-5">
+            <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-4 md:px-6 md:py-5">
               <div className="grid grid-cols-2 gap-2 rounded-[var(--radius)] bg-[var(--color-surface)] p-1">
                 <button type="button" onClick={() => setCreateMode('upload')} className={`rounded-[6px] px-4 py-2 text-[13.5px] ${createMode === 'upload' ? 'bg-white font-semibold text-[var(--color-text-primary)] shadow-sm' : 'text-[var(--color-text-secondary)]'}`}>
                   📎 파일 업로드

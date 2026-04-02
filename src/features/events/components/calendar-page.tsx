@@ -460,7 +460,7 @@ export function CalendarPage({ initialDate }: CalendarPageProps = {}) {
                       }
                     }}
                     aria-label={`캘린더 ${format(day, 'M월 d일', { locale: ko })}`}
-                    className={`group relative flex min-h-0 flex-col items-start overflow-hidden border-r border-b border-[var(--color-border-subtle)] px-1.5 pt-1.5 pb-2 text-left align-top last:border-r-0 hover:bg-[#FAFBFC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] md:px-2.5 ${isSameDay(day, selectedDate) ? 'bg-[var(--color-primary-soft)]' : isToday(day) ? 'bg-[#FAFBFF]' : ''}`}
+                    className={`group relative flex min-h-0 cursor-pointer flex-col items-start overflow-hidden border-r border-b border-[var(--color-border-subtle)] px-1.5 pt-1.5 pb-2 text-left align-top last:border-r-0 hover:bg-[#FAFBFC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] md:px-2.5 ${isSameDay(day, selectedDate) ? 'bg-[var(--color-primary-soft)]' : isToday(day) ? 'bg-[#FAFBFF]' : ''}`}
                   >
                     <button
                       type="button"
