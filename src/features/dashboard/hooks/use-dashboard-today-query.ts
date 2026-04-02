@@ -8,5 +8,6 @@ export function useDashboardTodayQuery() {
   return useQuery({
     queryKey: queryKeys.dashboard.today,
     queryFn: getDashboardToday,
+    staleTime: 2 * 60 * 1000,
   })
 }

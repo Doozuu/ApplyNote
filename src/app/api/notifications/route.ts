@@ -7,6 +7,7 @@ import type { Database } from '@/types/database'
 
 const querySchema = z.object({
   unreadOnly: z.coerce.boolean().optional(),
+  sync: z.coerce.boolean().optional().default(false),
   page: z.coerce.number().int().min(1).optional().default(1),
   pageSize: z.coerce.number().int().min(1).max(50).optional().default(20),
 })
@@ -175,23 +176,9 @@ export async function GET(request: NextRequest) {
     )
   }
 
-  try {
-    await syncNotifications(supabase, user.id)
-  } catch (error) {
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: 'INTERNAL_ERROR',
-          message: '알림을 동기화하지 못했습니다.',
-        },
-      },
-      { status: 500 },
-    )
-  }
-
   const parsed = querySchema.safeParse({
     unreadOnly: request.nextUrl.searchParams.get('unreadOnly') ?? undefined,
+    sync: request.nextUrl.searchParams.get('sync') ?? undefined,
     page: request.nextUrl.searchParams.get('page') ?? undefined,
     pageSize: request.nextUrl.searchParams.get('pageSize') ?? undefined,
   })
@@ -203,7 +190,25 @@ export async function GET(request: NextRequest) {
     )
   }
 
-  const { unreadOnly, page, pageSize } = parsed.data
+  const { unreadOnly, sync, page, pageSize } = parsed.data
+
+  if (sync) {
+    try {
+      await syncNotifications(supabase, user.id)
+    } catch {
+      return NextResponse.json(
+        {
+          success: false,
+          error: {
+            code: 'INTERNAL_ERROR',
+            message: '알림을 동기화하지 못했습니다.',
+          },
+        },
+        { status: 500 },
+      )
+    }
+  }
+
   const from = (page - 1) * pageSize
   const to = from + pageSize - 1
 

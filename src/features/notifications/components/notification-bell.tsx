@@ -7,6 +7,7 @@ import { ko } from 'date-fns/locale'
 import { useMarkAllNotificationsReadMutation } from '../hooks/use-mark-all-notifications-read-mutation'
 import { useMarkNotificationReadMutation } from '../hooks/use-mark-notification-read-mutation'
 import { useNotificationsQuery } from '../hooks/use-notifications-query'
+import { useNotificationsUnreadCountQuery } from '../hooks/use-notifications-unread-count-query'
 import type { NotificationItem } from '../types'
 
 interface NotificationBellProps {
@@ -44,11 +45,12 @@ export function NotificationBell({ buttonClassName }: NotificationBellProps) {
   const router = useRouter()
   const panelRef = useRef<HTMLDivElement | null>(null)
   const [isOpen, setIsOpen] = useState(false)
-  const notificationsQuery = useNotificationsQuery({ page: 1, pageSize: 5 })
+  const unreadCountQuery = useNotificationsUnreadCountQuery()
+  const notificationsQuery = useNotificationsQuery({ page: 1, pageSize: 5, sync: true }, isOpen)
   const markAllReadMutation = useMarkAllNotificationsReadMutation()
   const markReadMutation = useMarkNotificationReadMutation()
   const notifications = notificationsQuery.data?.data ?? []
-  const unreadCount = notifications.filter((notification) => !notification.readAt).length
+  const unreadCount = unreadCountQuery.data?.unreadCount ?? notifications.filter((notification) => !notification.readAt).length
 
   useEffect(() => {
     if (!isOpen) {

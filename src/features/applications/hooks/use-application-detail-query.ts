@@ -9,5 +9,6 @@ export function useApplicationDetailQuery(id: string) {
     queryKey: queryKeys.applications.detail(id),
     queryFn: () => getApplicationDetail(id),
     enabled: !!id,
+    staleTime: 30 * 1000,
   })
 }

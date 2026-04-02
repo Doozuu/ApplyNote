@@ -148,6 +148,15 @@ vi.mock('@/features/notifications/hooks/use-notifications-query', () => ({
   }),
 }))
 
+vi.mock('@/features/notifications/hooks/use-notifications-unread-count-query', () => ({
+  useNotificationsUnreadCountQuery: () => ({
+    data: {
+      unreadCount: 1,
+    },
+    isLoading: false,
+  }),
+}))
+
 vi.mock('@/features/notifications/hooks/use-mark-all-notifications-read-mutation', () => ({
   useMarkAllNotificationsReadMutation: () => ({
     mutateAsync: mockMarkAllNotificationsReadMutateAsync,
