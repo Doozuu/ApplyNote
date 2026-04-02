@@ -75,22 +75,7 @@ export function ApplicationsTable({ items, onStageClick, onResultClick, onDelete
               </button>
             </div>
 
-            <div className="mt-3 grid grid-cols-2 gap-3 text-[12px]">
-              <div>
-                <div className="mb-1 text-[11px] font-semibold uppercase tracking-[0.3px] text-[var(--color-text-tertiary)]">마감일</div>
-                {item.deadlineAt ? (
-                  <div className="flex flex-wrap items-center gap-1.5 text-[var(--color-text-secondary)]">
-                    <span>{item.deadlineLabel}</span>
-                    {item.ddayLabel ? (
-                      <span className={`rounded-[4px] px-1.5 py-0.5 text-[11px] font-semibold ${item.ddayClass}`}>
-                        {item.ddayLabel}
-                      </span>
-                    ) : null}
-                  </div>
-                ) : (
-                  <span className="text-[var(--color-text-tertiary)]">—</span>
-                )}
-              </div>
+            <div className="mt-3 grid grid-cols-1 gap-3 text-[12px]">
               <div>
                 <div className="mb-1 text-[11px] font-semibold uppercase tracking-[0.3px] text-[var(--color-text-tertiary)]">수정일</div>
                 <div className="text-[var(--color-text-secondary)]">{item.updatedLabel}</div>
@@ -127,9 +112,6 @@ export function ApplicationsTable({ items, onStageClick, onResultClick, onDelete
             </th>
             <th className="sticky top-0 z-10 h-9 bg-[var(--color-surface)] px-3.5 text-left text-[11.5px] font-semibold uppercase tracking-[0.3px] text-[var(--color-text-tertiary)] border-b border-[var(--color-border-subtle)]">
               결과
-            </th>
-            <th className="sticky top-0 z-10 h-9 bg-[var(--color-surface)] px-3.5 text-left text-[11.5px] font-semibold uppercase tracking-[0.3px] text-[var(--color-text-tertiary)] border-b border-[var(--color-border-subtle)]">
-              마감일
             </th>
             <th className="sticky top-0 z-10 h-9 bg-[var(--color-surface)] px-3.5 text-left text-[11.5px] font-semibold uppercase tracking-[0.3px] text-[var(--color-text-tertiary)] border-b border-[var(--color-border-subtle)]">
               수정일
@@ -191,22 +173,6 @@ export function ApplicationsTable({ items, onStageClick, onResultClick, onDelete
                     <path d="M1 2.5L4 5.5L7 2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                   </svg>
                 </button>
-              </td>
-
-              {/* Deadline + D-day */}
-              <td className="h-[52px] px-3.5 align-middle">
-                {item.deadlineAt ? (
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[13px] text-[var(--color-text-secondary)]">{item.deadlineLabel}</span>
-                    {item.ddayLabel && (
-                      <span className={`rounded-[4px] px-1.5 py-0.5 text-[11.5px] font-semibold ${item.ddayClass}`}>
-                        {item.ddayLabel}
-                      </span>
-                    )}
-                  </div>
-                ) : (
-                  <span className="text-[12px] text-[var(--color-text-tertiary)]">—</span>
-                )}
               </td>
 
               <td className="h-[52px] px-3.5 align-middle">

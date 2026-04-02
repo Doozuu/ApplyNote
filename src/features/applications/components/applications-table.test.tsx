@@ -15,10 +15,6 @@ const item: ApplicationListItemVm = {
   resultStatus: 'pending',
   resultLabel: '결과 대기',
   resultBadgeClass: 'bg-slate-100 text-slate-700',
-  deadlineAt: '2026-04-10',
-  deadlineLabel: '2026.04.10',
-  ddayLabel: 'D-10',
-  ddayClass: 'bg-orange-100 text-orange-700',
   lastActivityAt: '2026-03-31T10:00:00Z',
   endedAt: null,
   updatedLabel: '오늘',
@@ -31,7 +27,7 @@ describe('ApplicationsTable', () => {
 
     render(<ApplicationsTable items={[item]} onDeleteClick={onDeleteClick} />)
 
-    await user.click(screen.getByRole('button', { name: '네이버 삭제' }))
+    await user.click(screen.getAllByRole('button', { name: '네이버 삭제' })[0]!)
 
     expect(onDeleteClick).toHaveBeenCalledWith('app-1')
   })
@@ -42,7 +38,7 @@ describe('ApplicationsTable', () => {
 
     render(<ApplicationsTable items={[item]} onResultClick={onResultClick} />)
 
-    await user.click(screen.getByRole('button', { name: '결과 대기' }))
+    await user.click(screen.getAllByRole('button', { name: '결과 대기' })[0]!)
 
     expect(onResultClick).toHaveBeenCalledWith('app-1', 'pending', expect.any(Object))
   })

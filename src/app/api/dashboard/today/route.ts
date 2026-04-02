@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { addDays, endOfWeek, startOfDay } from 'date-fns'
+import { addDays, endOfDay, endOfWeek, startOfDay } from 'date-fns'
 import { createClient } from '@/lib/supabase/server'
 
 function mapEventTypeToTaskType(type: string) {
@@ -34,6 +34,7 @@ export async function GET() {
 
   const now = new Date()
   const todayStart = startOfDay(now).toISOString()
+  const todayEnd = endOfDay(now).toISOString()
   const weekEnd = endOfWeek(now, { weekStartsOn: 1 }).toISOString()
   const followupThreshold = addDays(now, -3).toISOString()
 
@@ -75,8 +76,10 @@ export async function GET() {
     roleName: (event.applications as { role_name?: string } | null)?.role_name ?? null,
   }))
 
+  const todaySchedule = weekSchedule.filter((event) => event.startAt >= todayStart && event.startAt <= todayEnd)
+
   const todayActions = [
-    ...weekSchedule.slice(0, 3).map((event) => ({
+    ...todaySchedule.slice(0, 3).map((event) => ({
       id: event.id,
       applicationId: event.applicationId,
       kind: 'event' as const,

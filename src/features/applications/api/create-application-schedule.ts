@@ -5,7 +5,7 @@ export interface CreateApplicationScheduleInput {
   title: string
   type: 'deadline' | 'submission' | 'coding_test' | 'assignment' | 'interview' | 'result_expected' | 'custom'
   startAt: string
-  endAt?: string
+  endAt?: string | null
   description?: string
   stage?: ApplicationStage
 }

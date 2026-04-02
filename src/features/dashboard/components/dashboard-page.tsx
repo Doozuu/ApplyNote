@@ -19,10 +19,10 @@ const guideSteps = [
     icon: '📋',
     iconBg: 'var(--color-primary-soft)',
     title: '공고를 추가하고 정리를 시작해요',
-    body: 'URL만 넣으면 회사명, 직무, 마감일을 자동으로 가져와요. 직접 입력해도 좋아요.',
+    body: 'URL만 넣으면 회사명과 직무를 자동으로 가져와요. 직접 입력해도 좋아요.',
     illustration: [
       { color: '#4F46E5', text: 'URL 붙여넣기 → 공고 불러오기' },
-      { color: '#059669', text: '회사 · 직무 · 마감일 자동 입력됨' },
+      { color: '#059669', text: '회사 · 직무 자동 입력됨' },
       { color: '#9DA3AE', text: '일정과 자료도 함께 연결' },
     ],
   },
@@ -314,16 +314,15 @@ export function DashboardPage({ userName, hasSeenDashboardGuide }: Props) {
             <div className="flex flex-col gap-2 rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-white px-[22px] py-5">
               <div className="text-[12px] font-medium text-[var(--color-text-tertiary)]">결과 확인 필요</div>
               <div className="text-[30px] leading-none font-bold tracking-[-0.8px] text-[var(--color-text-primary)]">{overview?.resultFollowupNeededCount ?? 0}</div>
-              <div className="text-[12px] text-[var(--color-text-tertiary)]">결과 업데이트가 없는 지원</div>
+              <div className="text-[12px] text-[var(--color-text-tertiary)]">3일 이상 결과 업데이트가 없는 지원</div>
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_360px]">
             <div className="flex flex-col gap-5">
               <section className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-white">
-                <div className="flex items-center justify-between border-b border-[var(--color-border-subtle)] px-5 py-4">
+                <div className="border-b border-[var(--color-border-subtle)] px-5 py-4">
                   <div className="text-[13.5px] font-semibold text-[var(--color-text-primary)]">오늘의 할 일</div>
-                  <Link href="/applications" className="text-[12px] font-medium text-[var(--color-primary)] hover:underline">전체 보기</Link>
                 </div>
                 {(todayData?.todayActions.length ?? 0) > 0 ? (
                   <div className="px-5 py-4">
@@ -444,7 +443,7 @@ export function DashboardPage({ userName, hasSeenDashboardGuide }: Props) {
                       </svg>
                     </div>
                     <div className="text-[14px] font-semibold text-[var(--color-text-primary)]">이번 주 일정이 없어요</div>
-                    <div className="max-w-[240px] text-[13px] leading-5 text-[var(--color-text-tertiary)]">면접, 코딩테스트, 마감일 등을 여기서 확인해요</div>
+                    <div className="max-w-[240px] text-[13px] leading-5 text-[var(--color-text-tertiary)]">면접, 코딩테스트, 결과 발표 일정을 여기서 확인해요</div>
                   </div>
                 )}
               </section>

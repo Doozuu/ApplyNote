@@ -15,7 +15,6 @@ function mapRow(row: Record<string, unknown>) {
     currentStage: row.current_stage,
     resultStatus: row.result_status,
     appliedAt: row.applied_at,
-    deadlineAt: row.deadline_at,
     lastActivityAt: row.last_activity_at,
     endedAt: row.ended_at,
     createdAt: row.created_at,
@@ -79,7 +78,7 @@ export async function GET(request: NextRequest) {
   let query = supabase
     .from('applications')
     .select(
-      'id, company_name, role_name, company_group, industry, source_platform, current_stage, result_status, applied_at, deadline_at, last_activity_at, ended_at, created_at, updated_at',
+      'id, company_name, role_name, company_group, industry, source_platform, current_stage, result_status, applied_at, last_activity_at, ended_at, created_at, updated_at',
       { count: 'exact' }
     )
     .eq('user_id', user.id)
@@ -129,7 +128,6 @@ export async function GET(request: NextRequest) {
   // Sorting
   const sortColumn =
     sortBy === 'company_name' ? 'company_name'
-    : sortBy === 'deadline_at' ? 'deadline_at'
     : sortBy === 'created_at' ? 'created_at'
     : 'updated_at'
 
@@ -187,13 +185,19 @@ export async function POST(request: NextRequest) {
 
   const input = parsed.data
   const now = new Date().toISOString()
+  const nextStage = (input.currentStage as ApplicationStage) ?? 'planned'
+  const nextResultStatus = input.resultStatus ?? 'pending'
+  const isEnded = isEndedApplication(
+    nextStage,
+    nextResultStatus as import('@/constants/application-stage').ResultStatus,
+  )
 
   const insertData: Record<string, unknown> = {
     user_id: user.id,
     company_name: input.companyName,
     role_name: input.roleName,
-    current_stage: (input.currentStage as ApplicationStage) ?? 'planned',
-    result_status: input.resultStatus ?? 'pending',
+    current_stage: nextStage,
+    result_status: nextResultStatus,
     source_platform: input.sourcePlatform ?? 'other',
     last_activity_at: now,
   }
@@ -205,16 +209,15 @@ export async function POST(request: NextRequest) {
   if (input.postingTitle) insertData.posting_title = input.postingTitle
   if (input.postingSummary) insertData.posting_summary = input.postingSummary
   if (input.appliedAt) insertData.applied_at = input.appliedAt
-  if (input.deadlineAt) insertData.deadline_at = input.deadlineAt
   if (input.notes) insertData.notes = input.notes
-  if (isEndedApplication(insertData.current_stage as ApplicationStage, insertData.result_status as import('@/constants/application-stage').ResultStatus)) {
+  if (isEnded) {
     insertData.ended_at = now
   }
 
   const { data: rows, error: insertError } = await supabase
     .from('applications')
     .insert(insertData as never)
-    .select('id, company_name, role_name, company_group, industry, source_platform, current_stage, result_status, applied_at, deadline_at, last_activity_at, ended_at, created_at, updated_at')
+    .select('id, company_name, role_name, company_group, industry, source_platform, current_stage, result_status, applied_at, last_activity_at, ended_at, created_at, updated_at')
 
   if (insertError || !rows?.[0]) {
     return NextResponse.json(

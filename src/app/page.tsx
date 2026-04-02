@@ -11,7 +11,7 @@ const flowBlocks = [
     step: 'Step 01',
     title: ['공고 입력이', '정리의 시작이 됩니다'],
     body:
-      'URL을 붙여넣으면 회사명, 직무, 마감일, 전형 정보가 자동으로 채워집니다. 더 이상 직접 옮겨 적지 않아도 됩니다.',
+      'URL을 붙여넣으면 회사명, 직무, 전형 정보가 자동으로 채워집니다. 더 이상 직접 옮겨 적지 않아도 됩니다.',
     imageSrc: '/landing/step1.gif',
     imageAlt: '공고 URL 입력 자동 파싱 데모',
     fallback: 'URL 붙여넣기 → 공고 자동 파싱',
@@ -205,7 +205,7 @@ export default function Home() {
               <span className="text-[var(--color-primary)]">한 곳에서</span> 정리하세요
             </h1>
             <p className="mx-auto mb-9 max-w-[440px] text-[15px] leading-[1.7] text-[var(--color-text-secondary)] md:mx-0 md:text-[17px]">
-              공고 URL 하나로 회사, 직무, 마감일이 자동으로 채워집니다. 일정과 자료까지 한 흐름에서 관리하세요.
+              공고 URL 하나로 회사와 직무 정보가 자동으로 채워집니다. 일정과 자료까지 한 흐름에서 관리하세요.
             </p>
             <div className="flex items-center justify-center gap-3 md:justify-start">
               <Link href="/login" className="inline-flex h-11 items-center rounded-[var(--radius)] bg-[var(--color-primary)] px-[22px] text-[14px] font-semibold text-white transition-colors hover:bg-[var(--color-primary-hover)]">

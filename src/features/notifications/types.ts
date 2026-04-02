@@ -1,6 +1,6 @@
 export interface NotificationItem {
   id: string
-  type: 'deadline_reminder' | 'event_reminder' | 'result_followup' | 'system'
+  type: 'event_reminder' | 'result_followup' | 'system'
   channel: string
   title: string
   body: string | null

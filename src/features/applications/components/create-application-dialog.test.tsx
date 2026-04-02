@@ -84,7 +84,6 @@ describe('CreateApplicationDialog', () => {
     expect(screen.getByText('내용을 확인하고 다음 단계로 이동해요')).toBeInTheDocument()
     expect(screen.getByText('카카오')).toBeInTheDocument()
     expect(screen.getByText('백엔드 개발자')).toBeInTheDocument()
-    expect(screen.getByText('2026-04-15')).toBeInTheDocument()
     expect(screen.getByText('대규모 시스템을 개발합니다.')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: '다음 단계로 이동' }))
@@ -92,7 +91,6 @@ describe('CreateApplicationDialog', () => {
     expect(screen.getByDisplayValue('https://example.com/job')).toBeInTheDocument()
     expect(screen.getByDisplayValue('카카오')).toBeInTheDocument()
     expect(screen.getByDisplayValue('백엔드 개발자')).toBeInTheDocument()
-    expect(screen.getByDisplayValue('2026-04-15')).toBeInTheDocument()
     expect(screen.getByDisplayValue('대규모 시스템을 개발합니다.')).toBeInTheDocument()
   })
 
@@ -123,7 +121,6 @@ describe('CreateApplicationDialog', () => {
     expect(screen.getByText('공고를 불러왔어요')).toBeInTheDocument()
     expect(screen.getByText('카카오')).toBeInTheDocument()
     expect(screen.getByText('백엔드 개발자')).toBeInTheDocument()
-    expect(screen.getByText('2026-05-30')).toBeInTheDocument()
   })
 
   it('creates application and links selected assets', async () => {

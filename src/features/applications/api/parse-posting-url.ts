@@ -4,7 +4,6 @@ export interface ParsedPostingResponse {
   roleName: string | null
   postingTitle: string | null
   postingSummary: string | null
-  deadlineAt: string | null
   sourcePlatform: 'saramin' | 'jobkorea' | 'wanted' | 'linkedin' | 'company_site' | 'other'
   parserName: string
 }

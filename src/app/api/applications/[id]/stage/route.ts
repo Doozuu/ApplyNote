@@ -47,7 +47,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
   // Fetch current application
   const { data: app, error: fetchError } = await supabase
     .from('applications')
-    .select('id, current_stage, result_status, user_id')
+    .select('id, current_stage, result_status, user_id, ended_at')
     .eq('id', id)
     .eq('user_id', user.id)
     .single()
@@ -61,6 +61,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
   const previousStage = app.current_stage as ApplicationStage
   const now = new Date().toISOString()
+  const wasEnded = isEndedApplication(app.current_stage as ApplicationStage, app.result_status as ResultStatus)
   const isEnded = isEndedApplication(nextStage as ApplicationStage, app.result_status as ResultStatus)
 
   // Update application
@@ -68,7 +69,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     .from('applications')
     .update({
       current_stage: nextStage as ApplicationStage,
-      ended_at: isEnded ? now : null,
+      ended_at: isEnded ? (wasEnded ? (app.ended_at ?? now) : now) : null,
       last_activity_at: now,
       updated_at: now,
     })

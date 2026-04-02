@@ -23,7 +23,6 @@ function mapDetailRow(row: Record<string, unknown>) {
     currentStage: row.current_stage,
     resultStatus: row.result_status,
     appliedAt: row.applied_at,
-    deadlineAt: row.deadline_at,
     resultAnnouncedAt: row.result_announced_at,
     lastActivityAt: row.last_activity_at,
     endedAt: row.ended_at,
@@ -159,7 +158,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
   const { data: existingApplication, error: existingError } = await supabase
     .from('applications')
-    .select('current_stage, result_status')
+    .select('current_stage, result_status, ended_at')
     .eq('id', id)
     .eq('user_id', user.id)
     .single()
@@ -183,19 +182,26 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   if (input.postingTitle !== undefined) updates.posting_title = input.postingTitle
   if (input.postingSummary !== undefined) updates.posting_summary = input.postingSummary
   if (input.appliedAt !== undefined) updates.applied_at = input.appliedAt
-  if (input.deadlineAt !== undefined) updates.deadline_at = input.deadlineAt
   if (input.notes !== undefined) updates.notes = input.notes
 
   if (input.resultStatus !== undefined) updates.result_status = input.resultStatus
 
   const nextStage = (input.currentStage ?? existingApplication.current_stage) as ApplicationStage
   const nextResultStatus = (input.resultStatus ?? existingApplication.result_status) as ResultStatus
+  const now = new Date().toISOString()
+  const wasEnded = isEndedApplication(
+    existingApplication.current_stage as ApplicationStage,
+    existingApplication.result_status as ResultStatus,
+  )
+  const nextEnded = isEndedApplication(nextStage, nextResultStatus)
 
   if (input.currentStage !== undefined) {
     updates.current_stage = input.currentStage
   }
 
-  updates.ended_at = isEndedApplication(nextStage, nextResultStatus) ? new Date().toISOString() : null
+  updates.ended_at = nextEnded
+    ? (wasEnded ? (existingApplication.ended_at ?? now) : now)
+    : null
 
   const { data: rows, error: updateError } = await supabase
     .from('applications')

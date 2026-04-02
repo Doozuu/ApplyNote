@@ -38,7 +38,6 @@ export function EditApplicationDialog({ open, application, onClose }: Props) {
       currentStage: application.currentStage,
       resultStatus: application.resultStatus,
       appliedAt: application.appliedAt ?? '',
-      deadlineAt: application.deadlineAt ?? '',
       notes: application.notes ?? '',
     },
   })
@@ -55,7 +54,6 @@ export function EditApplicationDialog({ open, application, onClose }: Props) {
       currentStage: application.currentStage,
       resultStatus: application.resultStatus,
       appliedAt: application.appliedAt ?? '',
-      deadlineAt: application.deadlineAt ?? '',
       notes: application.notes ?? '',
     })
     setError(null)
@@ -83,7 +81,6 @@ export function EditApplicationDialog({ open, application, onClose }: Props) {
         currentStage: values.currentStage as ApplicationStage | undefined,
         resultStatus: values.resultStatus as ResultStatus | undefined,
         appliedAt: values.appliedAt || null,
-        deadlineAt: values.deadlineAt || null,
         notes: values.notes || null,
       })
       toast.success('지원 정보가 수정되었어요')
@@ -187,17 +184,6 @@ export function EditApplicationDialog({ open, application, onClose }: Props) {
                 />
               </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="edit-deadline-at" className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">
-                  마감일
-                </label>
-                <input
-                  id="edit-deadline-at"
-                  type="date"
-                  {...register('deadlineAt')}
-                  className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
-                />
-              </div>
             </div>
 
             <div className="mt-3 flex flex-col gap-1.5">

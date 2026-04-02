@@ -62,7 +62,6 @@ export function CreateApplicationDialog({
       companyName: initialParsedPosting?.companyName ?? '',
       roleName: initialParsedPosting?.roleName ?? '',
       currentStage: 'planned',
-      deadlineAt: initialParsedPosting?.deadlineAt ?? '',
       postingSummary: initialParsedPosting?.postingSummary ?? '',
       postingUrl: initialParsedPosting?.sourceUrl ?? initialPostingUrlDraft,
       resultStatus: 'pending',
@@ -98,7 +97,6 @@ export function CreateApplicationDialog({
         currentStage: values.currentStage as import('@/constants/application-stage').ApplicationStage,
         resultStatus: values.resultStatus as import('@/constants/application-stage').ResultStatus,
         appliedAt: values.appliedAt || null,
-        deadlineAt: values.deadlineAt || null,
         notes: values.notes || null,
       })
       if (selectedAssetIds.length > 0) {
@@ -129,7 +127,6 @@ export function CreateApplicationDialog({
       setValue('companyName', parsed.data.companyName ?? '')
       setValue('roleName', parsed.data.roleName ?? '')
       setValue('postingSummary', parsed.data.postingSummary ?? '')
-      setValue('deadlineAt', parsed.data.deadlineAt ?? '')
       setValue('sourcePlatform', parsed.data.sourcePlatform)
       setStep('preview')
     } catch (e) {
@@ -252,17 +249,11 @@ export function CreateApplicationDialog({
                     <p className="mb-1 text-[11.5px] font-bold uppercase tracking-[0.4px] text-[var(--color-text-tertiary)]">공고 URL</p>
                     <p className="break-all text-[13px] text-[var(--color-text-secondary)]">{parsedPosting.sourceUrl}</p>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <p className="mb-1 text-[11.5px] font-bold uppercase tracking-[0.4px] text-[var(--color-text-tertiary)]">지원 플랫폼</p>
-                      <p className="text-[13px] text-[var(--color-text-primary)]">
-                        {SOURCE_PLATFORM_OPTIONS.find((option) => option.value === parsedPosting.sourcePlatform)?.label ?? parsedPosting.sourcePlatform}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="mb-1 text-[11.5px] font-bold uppercase tracking-[0.4px] text-[var(--color-text-tertiary)]">마감일</p>
-                      <p className="text-[13px] text-[var(--color-text-primary)]">{parsedPosting.deadlineAt ?? '확인되지 않음'}</p>
-                    </div>
+                  <div>
+                    <p className="mb-1 text-[11.5px] font-bold uppercase tracking-[0.4px] text-[var(--color-text-tertiary)]">지원 플랫폼</p>
+                    <p className="text-[13px] text-[var(--color-text-primary)]">
+                      {SOURCE_PLATFORM_OPTIONS.find((option) => option.value === parsedPosting.sourcePlatform)?.label ?? parsedPosting.sourcePlatform}
+                    </p>
                   </div>
                   <div>
                     <p className="mb-1 text-[11.5px] font-bold uppercase tracking-[0.4px] text-[var(--color-text-tertiary)]">공고 요약</p>
@@ -417,15 +408,6 @@ export function CreateApplicationDialog({
                     className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
                   />
                 </div>
-              </div>
-
-              <div className="mb-5 flex flex-col gap-1.5">
-                <label className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">마감일</label>
-                <input
-                  {...register('deadlineAt')}
-                  type="date"
-                  className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
-                />
               </div>
 
               <p className="mb-2.5 text-[11.5px] font-bold uppercase tracking-[0.5px] text-[var(--color-text-tertiary)]">지원 자료 연결</p>
