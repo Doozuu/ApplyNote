@@ -1,4 +1,4 @@
-import { AppSidebar } from './app-sidebar'
+import { AppShellClient } from './app-shell-client'
 import { createClient } from '@/lib/supabase/server'
 
 export async function AppShell({ children }: { children: React.ReactNode }) {
@@ -20,14 +20,8 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[var(--color-surface)]">
-      <AppSidebar
-        userName={profileName}
-        userEmail={profileEmail}
-      />
-      <main className="flex min-w-0 flex-1 flex-col overflow-auto">
-        {children}
-      </main>
-    </div>
+    <AppShellClient userName={profileName} userEmail={profileEmail}>
+      {children}
+    </AppShellClient>
   )
 }

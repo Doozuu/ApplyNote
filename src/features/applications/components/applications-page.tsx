@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect, useRef } from 'react'
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 import { toast } from 'sonner'
 import { NotificationBell } from '@/features/notifications/components/notification-bell'
+import { MobileSidebarToggle } from '@/components/layout/mobile-sidebar-toggle'
 import { Skeleton } from '@/components/common/loading-block'
 import { useApplicationsQuery } from '../hooks/use-applications-query'
 import { useUpdateApplicationStageMutation } from '../hooks/use-update-application-stage-mutation'
@@ -224,8 +225,11 @@ export function ApplicationsPage() {
   return (
     <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
       {/* Topbar */}
-      <div className="flex h-[64px] shrink-0 items-center justify-between border-b border-[var(--color-border-subtle)] bg-white px-7">
-        <h1 className="text-[15px] font-semibold text-[var(--color-text-primary)]">지원 관리</h1>
+      <div className="flex h-auto shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] bg-white px-4 py-3 md:h-[64px] md:px-7 md:py-0">
+        <div className="flex items-center gap-2.5">
+          <MobileSidebarToggle />
+          <h1 className="text-[15px] font-semibold text-[var(--color-text-primary)]">지원 관리</h1>
+        </div>
         <div className="flex items-center gap-3">
           <NotificationBell buttonClassName="flex h-9 w-9 items-center justify-center rounded-[var(--radius)] border border-[var(--color-border)] bg-white text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-text-primary)]" />
 
@@ -243,9 +247,9 @@ export function ApplicationsPage() {
       </div>
 
       {/* Toolbar */}
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-[var(--color-border-subtle)] bg-white px-7">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[var(--color-border-subtle)] bg-white px-4 py-3 md:h-12 md:flex-nowrap md:px-7 md:py-0">
         {/* Quick scope tabs */}
-        <div className="flex gap-0.5">
+        <div className="flex max-w-full gap-0.5 overflow-x-auto">
           {SCOPE_OPTIONS.map((opt) => (
             <button
               key={opt.id}
@@ -265,10 +269,10 @@ export function ApplicationsPage() {
           ))}
         </div>
 
-        <div className="mx-1 h-5 w-px bg-[var(--color-border-subtle)]" />
+        <div className="mx-1 hidden h-5 w-px bg-[var(--color-border-subtle)] md:block" />
 
         {/* Search */}
-        <div className="relative flex items-center">
+        <div className="relative flex min-w-0 flex-1 items-center md:flex-none">
           <svg className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[var(--color-text-tertiary)]" viewBox="0 0 14 14" fill="none">
             <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.3"/>
             <path d="M10 10l2.5 2.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
@@ -283,7 +287,7 @@ export function ApplicationsPage() {
                 updateParam('q', searchValue)
               }
             }}
-            className="h-[34px] w-[200px] rounded-[var(--radius)] border border-[var(--color-border)] bg-white pl-8 pr-8 text-[13px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] outline-none transition-all focus:w-[260px] focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/10"
+            className="h-[34px] w-full min-w-0 rounded-[var(--radius)] border border-[var(--color-border)] bg-white pl-8 pr-8 text-[13px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] outline-none transition-all focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/10 md:w-[200px] md:focus:w-[260px]"
           />
           {searchValue ? (
             <button
@@ -436,7 +440,7 @@ export function ApplicationsPage() {
       {/* Content */}
       <div className="flex flex-1 flex-col overflow-auto bg-white">
         {isLoading ? (
-          <div className="flex flex-1 flex-col p-6">
+          <div className="flex flex-1 flex-col p-4 md:p-6">
             <div className="rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-white">
               <div className="grid grid-cols-[1.2fr_1.2fr_0.8fr_0.8fr_0.8fr_56px] gap-4 border-b border-[var(--color-border-subtle)] px-5 py-3">
                 {Array.from({ length: 6 }).map((_, index) => (
@@ -470,7 +474,7 @@ export function ApplicationsPage() {
           />
         )}
         {!isLoading && !isError && total > 20 ? (
-          <div className="flex items-center justify-end gap-2 border-t border-[var(--color-border-subtle)] px-7 py-4">
+          <div className="flex items-center justify-end gap-2 border-t border-[var(--color-border-subtle)] px-4 py-4 md:px-7">
             <button
               type="button"
               onClick={() => updateParam('page', page > 1 ? String(page - 1) : '1')}

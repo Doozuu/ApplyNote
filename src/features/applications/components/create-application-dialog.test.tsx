@@ -96,6 +96,36 @@ describe('CreateApplicationDialog', () => {
     expect(screen.getByDisplayValue('대규모 시스템을 개발합니다.')).toBeInTheDocument()
   })
 
+  it('loads a sample posting link through the same parsing flow', async () => {
+    const user = userEvent.setup()
+    mockParsePostingUrl.mockResolvedValue({
+      success: true,
+      data: {
+        sourceUrl: 'sample://kakao-backend',
+        companyName: '카카오',
+        roleName: '백엔드 개발자',
+        postingTitle: '카카오 | 백엔드 개발자',
+        postingSummary: '대규모 트래픽 환경에서 서비스 백엔드 API와 데이터 파이프라인을 설계하고 운영합니다.',
+        deadlineAt: '2026-05-30',
+        sourcePlatform: 'company_site',
+        parserName: 'sample-parser',
+      },
+    })
+
+    render(<CreateApplicationDialog open onClose={vi.fn()} />)
+
+    await user.click(screen.getByRole('button', { name: '카카오 백엔드' }))
+
+    await waitFor(() => {
+      expect(mockParsePostingUrl).toHaveBeenCalledWith('sample://kakao-backend')
+    })
+
+    expect(screen.getByText('공고를 불러왔어요')).toBeInTheDocument()
+    expect(screen.getByText('카카오')).toBeInTheDocument()
+    expect(screen.getByText('백엔드 개발자')).toBeInTheDocument()
+    expect(screen.getByText('2026-05-30')).toBeInTheDocument()
+  })
+
   it('creates application and links selected assets', async () => {
     const user = userEvent.setup()
     mockCreateMutateAsync.mockResolvedValue({ success: true, data: { id: 'app-1' } })

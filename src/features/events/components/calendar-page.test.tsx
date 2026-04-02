@@ -172,6 +172,19 @@ describe('CalendarPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.spyOn(window, 'confirm').mockReturnValue(true)
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    })
   })
 
   it('switches between month, week, and list views', async () => {
@@ -187,6 +200,25 @@ describe('CalendarPage', () => {
     await user.click(screen.getByRole('button', { name: '목록' }))
     expect(screen.getAllByText('1차 면접').length).toBeGreaterThan(0)
     expect(screen.getAllByText('서류 마감').length).toBeGreaterThan(0)
+  })
+
+  it('starts in list view on mobile', async () => {
+    vi.mocked(window.matchMedia).mockImplementation((query: string) => ({
+      matches: query === '(max-width: 767px)',
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }))
+
+    render(<CalendarPage initialDate={new Date('2026-03-28T09:00:00+09:00')} />)
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: '목록' })).toHaveAttribute('aria-pressed', 'true')
+    })
   })
 
   it('shows selected date events in the detail panel', async () => {

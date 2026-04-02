@@ -7,7 +7,10 @@ import { ChevronDown, Download, FileText, Link2, LoaderCircle, MoreHorizontal, S
 import { toast } from 'sonner'
 import { useApplicationsQuery } from '@/features/applications/hooks/use-applications-query'
 import { NotificationBell } from '@/features/notifications/components/notification-bell'
+import { MobileSidebarToggle } from '@/components/layout/mobile-sidebar-toggle'
 import { Skeleton } from '@/components/common/loading-block'
+import { ResponsiveModal, ResponsiveModalBody, ResponsiveModalHeader } from '@/components/common/responsive-modal'
+import { useEscapeClose } from '@/hooks/use-escape-close'
 import { createSignedAssetUrl } from '../api/create-signed-asset-url'
 import { uploadAssetFile } from '../api/upload-asset-file'
 import { useAssetsListQuery } from '../hooks/use-assets-list-query'
@@ -204,6 +207,7 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
   const [sortBy, setSortBy] = useState<SortOption>('updated_at')
   const [openCardMenuId, setOpenCardMenuId] = useState<string | null>(null)
   const [createMode, setCreateMode] = useState<CreateMode>('upload')
+  const [isCreatingAsset, setIsCreatingAsset] = useState(false)
   const [uploadType, setUploadType] = useState<AssetType>('resume')
   const [writeType, setWriteType] = useState<'cover_letter' | 'interview_note'>('cover_letter')
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
@@ -310,6 +314,19 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
     resetCreateState()
   }
 
+  useEscapeClose(Boolean(viewerAsset), () => {
+    setViewerAsset(null)
+    setViewerSignedUrl(null)
+    resetViewerEditState()
+  })
+
+  useEscapeClose(Boolean(linkTargetAsset), () => {
+    setLinkTargetAsset(null)
+    setSelectedLinkApplicationIds([])
+  })
+
+  useEscapeClose(isCreateModalOpen, closeCreateModal)
+
   function resetViewerEditState() {
     setIsViewerEditing(false)
     setViewerEditTitle('')
@@ -328,6 +345,13 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
   }
 
   async function handleCreateAsset() {
+    if (isCreatingAsset) {
+      return
+    }
+
+    setIsCreatingAsset(true)
+
+    try {
     if (createMode === 'upload') {
       if (!uploadTitle.trim() || !selectedFile) {
         toast.error('자료 이름과 파일을 입력해주세요')
@@ -384,6 +408,9 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
 
     toast.success('지원 자료가 생성되었어요')
     closeCreateModal()
+    } finally {
+      setIsCreatingAsset(false)
+    }
   }
 
   async function handleDeleteAssetById(assetId: string) {
@@ -631,7 +658,8 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
 
   return (
     <>
-      <div className="sticky top-0 z-40 flex h-[64px] items-center gap-3 border-b border-[var(--color-border-subtle)] bg-white px-8">
+      <div className="sticky top-0 z-40 flex h-auto flex-wrap items-center gap-2.5 border-b border-[var(--color-border-subtle)] bg-white px-4 py-3 md:h-[64px] md:flex-nowrap md:px-8 md:py-0">
+        <MobileSidebarToggle />
         <div className="flex-1 text-[15px] font-semibold text-[var(--color-text-primary)]">지원 자료</div>
         <NotificationBell buttonClassName="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius)] border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface)]" />
         <button
@@ -643,9 +671,9 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
         </button>
       </div>
 
-      <div className="flex min-h-[calc(100vh-64px)] min-w-0 flex-col bg-[var(--color-surface)] px-8 py-7">
+      <div className="flex min-h-[calc(100vh-64px)] min-w-0 flex-col bg-[var(--color-surface)] px-4 py-4 md:px-8 md:py-7">
         <div className="mb-5 flex flex-wrap items-center gap-3">
-          <div className="flex h-9 w-[280px] items-center gap-2 rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3">
+          <div className="flex h-9 w-full items-center gap-2 rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 md:w-[280px]">
             <Search size={14} className="text-[var(--color-text-tertiary)]" />
             <input
               value={searchValue}
@@ -665,16 +693,16 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
             ) : null}
           </div>
 
-          <div className="ml-auto">
+          <div className="w-full md:ml-auto md:w-auto">
             <label className="sr-only" htmlFor="materials-sort">
               정렬
             </label>
-            <div className="relative">
+            <div className="relative md:w-auto">
               <select
                 id="materials-sort"
                 value={sortBy}
                 onChange={(event) => setSortBy(event.target.value as SortOption)}
-                className="h-9 cursor-pointer appearance-none rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 pr-9 text-[13px] text-[var(--color-text-secondary)] outline-none"
+                className="h-9 w-full cursor-pointer appearance-none rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 pr-9 text-[13px] text-[var(--color-text-secondary)] outline-none md:w-auto"
               >
                 {sortOptions.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -687,7 +715,7 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
           </div>
         </div>
 
-        <div className="mb-6 flex items-center gap-2 border-b border-[var(--color-border-subtle)]">
+        <div className="mb-6 -mx-1 flex items-center gap-2 overflow-x-auto border-b border-[var(--color-border-subtle)] px-1">
           {([
             ['all', '전체'],
             ['resume', '이력서'],
@@ -904,7 +932,7 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
             ))}
           </div>
           {assets.length > PAGE_SIZE ? (
-            <div className="mt-auto flex items-center justify-end gap-2 pt-6">
+          <div className="mt-auto flex items-center justify-center gap-2 pt-6 md:justify-end">
               <button
                 type="button"
                 onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
@@ -932,10 +960,25 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
       </div>
 
       {viewerAsset ? (
-        <div className="fixed inset-0 z-[160] flex items-center justify-center bg-[rgba(15,17,23,0.45)]" onClick={(event) => { if (event.target === event.currentTarget) { setViewerAsset(null); setViewerSignedUrl(null); resetViewerEditState() } }}>
+        <ResponsiveModal
+          onClose={() => { setViewerAsset(null); setViewerSignedUrl(null); resetViewerEditState() }}
+          overlayClassName="z-[160] bg-[rgba(15,17,23,0.45)] md:p-4"
+          panelClassName="bg-transparent md:bg-transparent"
+          dialogClassName="flex flex-1"
+          role={null}
+          ariaLabel={
+            viewerAsset.type === 'interview_note'
+              ? '면접 노트 보기'
+              : viewerAsset.type === 'cover_letter'
+                ? '자기소개서 보기'
+                : viewerDetail?.asset.contentText && !viewerAsset.fileUrl && !viewerAsset.externalUrl
+                  ? '작성 내용 보기'
+                  : '파일 미리보기'
+          }
+        >
           {viewerAsset.type === 'interview_note' ? (
-            <div className="w-full max-w-[760px] rounded-[var(--radius-xl)] bg-white shadow-[0_20px_60px_rgba(0,0,0,0.15)]" role="dialog" aria-label="면접 노트 보기">
-              <div className="flex items-center gap-3 border-b border-[var(--color-border-subtle)] px-6 py-5">
+            <div className="flex h-[100dvh] w-full flex-col rounded-none bg-white shadow-[0_20px_60px_rgba(0,0,0,0.15)] md:h-auto md:max-w-[760px] md:rounded-[var(--radius-xl)]" role="dialog" aria-label="면접 노트 보기">
+              <ResponsiveModalHeader className="flex items-center gap-3 border-b border-[var(--color-border-subtle)] px-4 py-4 md:px-6 md:py-5">
                 <div className="flex-1">
                   {isViewerEditing ? (
                     <input
@@ -970,8 +1013,8 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
                   ) : null}
                   <button type="button" onClick={() => { setViewerAsset(null); setViewerSignedUrl(null); resetViewerEditState() }} className="text-[18px] text-[var(--color-text-tertiary)]">×</button>
                 </div>
-              </div>
-              <div className="space-y-5 px-6 py-5">
+              </ResponsiveModalHeader>
+              <ResponsiveModalBody className="space-y-5 px-4 py-4 md:px-6 md:py-5">
                 {isViewerEditing ? (
                   <>
                     <section>
@@ -1023,11 +1066,11 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
                     </section>
                   </>
                 )}
-              </div>
+              </ResponsiveModalBody>
             </div>
           ) : viewerAsset.type === 'cover_letter' ? (
-            <div className="w-full max-w-[760px] rounded-[var(--radius-xl)] bg-white shadow-[0_20px_60px_rgba(0,0,0,0.15)]" role="dialog" aria-label="자기소개서 보기">
-              <div className="flex items-center gap-3 border-b border-[var(--color-border-subtle)] px-6 py-5">
+            <div className="flex h-[100dvh] w-full flex-col rounded-none bg-white shadow-[0_20px_60px_rgba(0,0,0,0.15)] md:h-auto md:max-w-[760px] md:rounded-[var(--radius-xl)]" role="dialog" aria-label="자기소개서 보기">
+              <ResponsiveModalHeader className="flex items-center gap-3 border-b border-[var(--color-border-subtle)] px-4 py-4 md:px-6 md:py-5">
                 <div className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-[#F3E8FF] text-[#7C3AED]">
                   <FileText size={18} />
                 </div>
@@ -1062,8 +1105,8 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
                   ) : null}
                   <button type="button" onClick={() => { setViewerAsset(null); setViewerSignedUrl(null); resetViewerEditState() }} className="text-[18px] text-[var(--color-text-tertiary)]">×</button>
                 </div>
-              </div>
-              <div className="max-h-[640px] space-y-4 overflow-y-auto px-6 py-5">
+              </ResponsiveModalHeader>
+              <ResponsiveModalBody className="space-y-4 px-4 py-4 md:max-h-[640px] md:px-6 md:py-5">
                 {isViewerEditing ? (
                   <>
                     {viewerEditCoverLetterItems.map((item, index) => (
@@ -1115,11 +1158,11 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
                     표시할 자기소개서 문항이 없습니다.
                   </div>
                 )}
-              </div>
+              </ResponsiveModalBody>
             </div>
           ) : viewerDetail?.asset.contentText && !viewerAsset.fileUrl && !viewerAsset.externalUrl ? (
-            <div className="w-full max-w-[760px] rounded-[var(--radius-xl)] bg-white shadow-[0_20px_60px_rgba(0,0,0,0.15)]" role="dialog" aria-label="작성 내용 보기">
-              <div className="flex items-center gap-3 border-b border-[var(--color-border-subtle)] px-6 py-5">
+            <div className="flex h-[100dvh] w-full flex-col rounded-none bg-white shadow-[0_20px_60px_rgba(0,0,0,0.15)] md:h-auto md:max-w-[760px] md:rounded-[var(--radius-xl)]" role="dialog" aria-label="작성 내용 보기">
+              <ResponsiveModalHeader className="flex items-center gap-3 border-b border-[var(--color-border-subtle)] px-4 py-4 md:px-6 md:py-5">
                 <div className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-[#FEE2E2] text-[#DC2626]">
                   <FileText size={18} />
                 </div>
@@ -1127,16 +1170,16 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
                   <div className="truncate text-[16px] font-bold text-[var(--color-text-primary)]">{viewerDetail.asset.title}</div>
                 </div>
                 <button type="button" onClick={() => { setViewerAsset(null); setViewerSignedUrl(null); resetViewerEditState() }} className="text-[18px] text-[var(--color-text-tertiary)]">×</button>
-              </div>
-              <div className="max-h-[640px] overflow-y-auto px-6 py-5">
+              </ResponsiveModalHeader>
+              <ResponsiveModalBody className="px-4 py-4 md:max-h-[640px] md:px-6 md:py-5">
                 <div className="whitespace-pre-wrap rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-surface)] px-4 py-4 text-[13px] leading-7 text-[var(--color-text-secondary)]">
                   {viewerDetail.asset.contentText}
                 </div>
-              </div>
+              </ResponsiveModalBody>
             </div>
           ) : (
-            <div className="w-full max-w-[860px] rounded-[var(--radius-xl)] bg-white shadow-[0_20px_60px_rgba(0,0,0,0.15)]" role="dialog" aria-label="파일 미리보기">
-              <div className="flex items-center gap-3 border-b border-[var(--color-border-subtle)] px-6 py-4">
+            <div className="flex h-[100dvh] w-full flex-col rounded-none bg-white shadow-[0_20px_60px_rgba(0,0,0,0.15)] md:h-auto md:max-w-[860px] md:rounded-[var(--radius-xl)]" role="dialog" aria-label="파일 미리보기">
+              <ResponsiveModalHeader className="flex items-center gap-3 border-b border-[var(--color-border-subtle)] px-4 py-4 md:px-6">
                 <div className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-[#FEE2E2] text-[#DC2626]">
                   <FileText size={18} />
                 </div>
@@ -1150,11 +1193,11 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
                   </button>
                 ) : null}
                 <button type="button" onClick={() => { setViewerAsset(null); setViewerSignedUrl(null); resetViewerEditState() }} className="text-[18px] text-[var(--color-text-tertiary)]">×</button>
-              </div>
-              <div className="flex min-h-[640px] items-center justify-center bg-[#F7F8FA]">
+              </ResponsiveModalHeader>
+              <ResponsiveModalBody className="flex min-h-0 items-center justify-center bg-[#F7F8FA] p-0 md:min-h-[640px]">
                 {viewerSignedUrl ? (
                   viewerAsset.fileUrl?.toLowerCase().endsWith('.pdf') ? (
-                    <iframe title={viewerAsset.title} src={viewerSignedUrl} className="h-[640px] w-full rounded-b-[var(--radius-xl)] border-0 bg-white" />
+                    <iframe title={viewerAsset.title} src={viewerSignedUrl} className="h-full min-h-0 w-full border-0 bg-white md:h-[640px] md:rounded-b-[var(--radius-xl)]" />
                   ) : (
                     <div className="rounded-[18px] border border-[var(--color-border-subtle)] bg-white px-10 py-16 text-center">
                       <FileText size={42} className="mx-auto mb-4 text-[var(--color-text-tertiary)]" />
@@ -1168,23 +1211,27 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
                     <div className="mt-2 text-[12.5px] text-[var(--color-text-tertiary)]">파일 URL을 불러오는 중이거나 미리보기를 지원하지 않습니다.</div>
                   </div>
                 )}
-              </div>
+              </ResponsiveModalBody>
             </div>
           )}
-        </div>
+        </ResponsiveModal>
       ) : null}
 
       {linkTargetAsset ? (
-        <div className="fixed inset-0 z-[170] flex items-center justify-center bg-[rgba(15,17,23,0.45)]" onClick={(event) => { if (event.target === event.currentTarget) { setLinkTargetAsset(null); setSelectedLinkApplicationIds([]) } }}>
-          <div className="w-full max-w-[620px] rounded-[var(--radius-xl)] bg-white shadow-[0_20px_60px_rgba(0,0,0,0.15)]">
-            <div className="flex items-center gap-3 border-b border-[var(--color-border-subtle)] px-6 py-5">
+        <ResponsiveModal
+          onClose={() => { setLinkTargetAsset(null); setSelectedLinkApplicationIds([]) }}
+          overlayClassName="z-[170] bg-[rgba(15,17,23,0.45)] md:p-4"
+          panelClassName="shadow-[0_20px_60px_rgba(0,0,0,0.15)] md:max-w-[620px] md:rounded-[var(--radius-xl)]"
+          ariaLabel="지원서에 연결"
+        >
+            <div className="flex items-center gap-3 border-b border-[var(--color-border-subtle)] px-4 py-4 md:px-6 md:py-5">
               <div className="flex-1">
                 <div className="text-[16px] font-bold text-[var(--color-text-primary)]">지원서에 연결</div>
                 <div className="mt-1 text-[12.5px] text-[var(--color-text-tertiary)]">{linkTargetAsset.title}</div>
               </div>
               <button type="button" onClick={() => { setLinkTargetAsset(null); setSelectedLinkApplicationIds([]) }} className="text-[18px] text-[var(--color-text-tertiary)]">×</button>
             </div>
-            <div className="space-y-3 px-6 py-5">
+            <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4 md:px-6 md:py-5">
               {linkableApplications.map((application) => {
                 const checked = selectedLinkApplicationIds.includes(application.id)
 
@@ -1210,7 +1257,7 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
                 )
               })}
             </div>
-            <div className="flex justify-end gap-2 border-t border-[var(--color-border-subtle)] px-6 py-4">
+            <div className="flex justify-end gap-2 border-t border-[var(--color-border-subtle)] px-4 py-4 md:px-6">
               <button type="button" onClick={() => { setLinkTargetAsset(null); setSelectedLinkApplicationIds([]) }} className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] px-4 text-[13px] text-[var(--color-text-secondary)]">
                 취소
               </button>
@@ -1218,18 +1265,21 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
                 연결 저장
               </button>
             </div>
-          </div>
-        </div>
+        </ResponsiveModal>
       ) : null}
 
       {isCreateModalOpen ? (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-[rgba(15,17,23,0.45)]" onClick={(event) => { if (event.target === event.currentTarget) closeCreateModal() }}>
-          <div className="flex max-h-[calc(100vh-48px)] w-[560px] flex-col overflow-hidden rounded-[var(--radius-xl)] bg-white shadow-[0_20px_60px_rgba(0,0,0,0.15)]">
-            <div className="shrink-0 flex items-center gap-3 border-b border-[var(--color-border-subtle)] px-6 py-5">
+        <ResponsiveModal
+          onClose={closeCreateModal}
+          overlayClassName="z-[200] bg-[rgba(15,17,23,0.45)] md:p-4"
+          panelClassName="overflow-hidden shadow-[0_20px_60px_rgba(0,0,0,0.15)] md:max-h-[calc(100vh-48px)] md:w-[560px] md:rounded-[var(--radius-xl)]"
+          ariaLabel="자료 추가"
+        >
+            <div className="shrink-0 flex items-center gap-3 border-b border-[var(--color-border-subtle)] px-4 py-4 md:px-6 md:py-5">
               <div className="flex-1 text-[16px] font-bold text-[var(--color-text-primary)]">자료 추가</div>
               <button type="button" onClick={closeCreateModal} className="text-[18px] text-[var(--color-text-tertiary)]">×</button>
             </div>
-            <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 py-5">
+            <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 py-4 md:px-6 md:py-5">
               <div className="grid grid-cols-2 gap-2 rounded-[var(--radius)] bg-[var(--color-surface)] p-1">
                 <button type="button" onClick={() => setCreateMode('upload')} className={`rounded-[6px] px-4 py-2 text-[13.5px] ${createMode === 'upload' ? 'bg-white font-semibold text-[var(--color-text-primary)] shadow-sm' : 'text-[var(--color-text-secondary)]'}`}>
                   📎 파일 업로드
@@ -1282,7 +1332,7 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
                     <input id="upload-title" aria-label="자료 이름" className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] px-3 text-[13.5px]" value={uploadTitle} onChange={(event) => setUploadTitle(event.target.value)} />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                     <div className="flex flex-col gap-1.5">
                       <label htmlFor="upload-linked-application" className="text-[12.5px] font-semibold text-[var(--color-text-secondary)]">연결된 지원 (선택)</label>
                       <select id="upload-linked-application" aria-label="연결된 지원 (선택)" value={uploadLinkedApplicationId} onChange={(event) => setUploadLinkedApplicationId(event.target.value)} className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] px-3 text-[13.5px]">
@@ -1313,7 +1363,7 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
                     <input id="write-title" aria-label="제목" className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] px-3 text-[13.5px]" value={writeTitle} onChange={(event) => setWriteTitle(event.target.value)} />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                     <div className="flex flex-col gap-1.5">
                       <label htmlFor="write-linked-application" className="text-[12.5px] font-semibold text-[var(--color-text-secondary)]">연결된 지원 (선택)</label>
                       <select id="write-linked-application" aria-label="연결된 지원 (선택)" value={writeLinkedApplicationId} onChange={(event) => setWriteLinkedApplicationId(event.target.value)} className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] px-3 text-[13.5px]">
@@ -1379,15 +1429,14 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
                 </>
               )}
             </div>
-            <div className="shrink-0 flex justify-end gap-2 border-t border-[var(--color-border-subtle)] px-6 py-4">
+            <div className="shrink-0 flex justify-end gap-2 border-t border-[var(--color-border-subtle)] px-4 py-4 md:px-6">
               <button type="button" onClick={closeCreateModal} className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] px-4 text-[13px] text-[var(--color-text-secondary)]">취소</button>
-              <button type="button" disabled={createAssetMutation.isPending || !canSubmitCreateAsset} onClick={handleCreateAsset} className="inline-flex h-[38px] items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--color-primary)] px-5 text-[13.5px] font-semibold text-white disabled:opacity-70">
-                {createAssetMutation.isPending ? <LoaderCircle size={15} className="animate-spin" /> : null}
-                {createAssetMutation.isPending ? '저장 중...' : '저장'}
+              <button type="button" disabled={isCreatingAsset || createAssetMutation.isPending || !canSubmitCreateAsset} onClick={handleCreateAsset} className="inline-flex h-[38px] items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--color-primary)] px-5 text-[13.5px] font-semibold text-white disabled:opacity-70">
+                {isCreatingAsset || createAssetMutation.isPending ? <LoaderCircle size={15} className="animate-spin" /> : null}
+                {isCreatingAsset || createAssetMutation.isPending ? '저장 중...' : '저장'}
               </button>
             </div>
-          </div>
-        </div>
+        </ResponsiveModal>
       ) : null}
     </>
   )

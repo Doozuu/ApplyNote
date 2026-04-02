@@ -6,6 +6,8 @@ import { ApplicationDetailPage } from './application-detail-page'
 const {
   mockUpdateMutateAsync,
   mockCreateScheduleMutateAsync,
+  mockUpdateEventMutateAsync,
+  mockDeleteEventMutateAsync,
   mockToastSuccess,
   mockStageMutate,
   mockLinkApplicationAssets,
@@ -16,6 +18,8 @@ const {
 } = vi.hoisted(() => ({
   mockUpdateMutateAsync: vi.fn(),
   mockCreateScheduleMutateAsync: vi.fn(),
+  mockUpdateEventMutateAsync: vi.fn(),
+  mockDeleteEventMutateAsync: vi.fn(),
   mockToastSuccess: vi.fn(),
   mockStageMutate: vi.fn(),
   mockLinkApplicationAssets: vi.fn(),
@@ -69,6 +73,20 @@ vi.mock('../api/link-application-assets', () => ({
 vi.mock('../hooks/use-create-application-schedule-mutation', () => ({
   useCreateApplicationScheduleMutation: () => ({
     mutateAsync: mockCreateScheduleMutateAsync,
+    isPending: false,
+  }),
+}))
+
+vi.mock('@/features/events/hooks/use-update-event-mutation', () => ({
+  useUpdateEventMutation: () => ({
+    mutateAsync: mockUpdateEventMutateAsync,
+    isPending: false,
+  }),
+}))
+
+vi.mock('@/features/events/hooks/use-delete-event-mutation', () => ({
+  useDeleteEventMutation: () => ({
+    mutateAsync: mockDeleteEventMutateAsync,
     isPending: false,
   }),
 }))
@@ -322,8 +340,12 @@ describe('ApplicationDetailPage', () => {
     render(<ApplicationDetailPage id="app-1" />)
 
     await user.click(screen.getByRole('button', { name: '+ 일정 추가' }))
-    await user.type(screen.getByLabelText('날짜'), '2026-04-02')
-    await user.type(screen.getByLabelText('시간'), '14:00')
+    const dateInput = screen.getByLabelText('날짜')
+    const timeInput = screen.getByLabelText('시간')
+    await user.clear(dateInput)
+    await user.type(dateInput, '2026-04-02')
+    await user.clear(timeInput)
+    await user.type(timeInput, '14:00')
     await user.type(screen.getByLabelText('장소 / 방식'), '온라인')
     await user.type(screen.getByLabelText('메모'), '사전 접속 필요')
     await user.click(screen.getByRole('button', { name: '추가' }))
@@ -338,6 +360,55 @@ describe('ApplicationDetailPage', () => {
         stage: 'test_or_assignment',
       })
       expect(mockToastSuccess).toHaveBeenCalledWith('일정이 추가되었어요')
+    })
+  })
+
+  it('edits a schedule from the timeline modal', async () => {
+    const user = userEvent.setup()
+    mockUpdateEventMutateAsync.mockResolvedValue({ success: true })
+
+    render(<ApplicationDetailPage id="app-1" />)
+
+    await user.click(screen.getByRole('button', { name: '수정' }))
+
+    expect(screen.getByRole('heading', { name: '일정 수정' })).toBeInTheDocument()
+
+    const timeInput = screen.getByLabelText('시간')
+    await user.clear(timeInput)
+    await user.type(timeInput, '15:30')
+
+    const memoInput = screen.getByLabelText('메모')
+    await user.clear(memoInput)
+    await user.type(memoInput, '테스트 환경 확인')
+
+    await user.click(screen.getByRole('button', { name: '저장' }))
+
+    await waitFor(() => {
+      expect(mockUpdateEventMutateAsync).toHaveBeenCalledWith({
+        id: 'event-1',
+        input: {
+          title: '코테/과제',
+          type: 'coding_test',
+          startAt: new Date('2026-03-30T15:30:00').toISOString(),
+          description: '프로그래머스 플랫폼 · 테스트 환경 확인',
+          stage: 'test_or_assignment',
+        },
+      })
+      expect(mockToastSuccess).toHaveBeenCalledWith('일정이 수정되었어요')
+    })
+  })
+
+  it('deletes a schedule from the timeline', async () => {
+    const user = userEvent.setup()
+    mockDeleteEventMutateAsync.mockResolvedValue({ success: true })
+
+    render(<ApplicationDetailPage id="app-1" />)
+
+    await user.click(screen.getByRole('button', { name: '삭제' }))
+
+    await waitFor(() => {
+      expect(mockDeleteEventMutateAsync).toHaveBeenCalledWith('event-1')
+      expect(mockToastSuccess).toHaveBeenCalledWith('일정이 삭제되었어요')
     })
   })
 

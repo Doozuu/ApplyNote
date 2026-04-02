@@ -6,7 +6,10 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Link2, LoaderCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { NotificationBell } from '@/features/notifications/components/notification-bell'
+import { MobileSidebarToggle } from '@/components/layout/mobile-sidebar-toggle'
 import { Skeleton } from '@/components/common/loading-block'
+import { ResponsiveModal, ResponsiveModalBody, ResponsiveModalHeader } from '@/components/common/responsive-modal'
+import { useEscapeClose } from '@/hooks/use-escape-close'
 import { queryKeys } from '@/lib/query/query-keys'
 import { useApplicationDetailQuery } from '../hooks/use-application-detail-query'
 import { useUpdateApplicationStageMutation } from '../hooks/use-update-application-stage-mutation'
@@ -17,6 +20,8 @@ import { linkApplicationAssets } from '../api/link-application-assets'
 import { StageChangeDropdown } from './stage-change-dropdown'
 import { EditApplicationDialog } from './edit-application-dialog'
 import { SCHEDULE_FORM_OPTIONS, getScheduleFormOption, type ScheduleFormOptionId } from '@/features/events/constants/schedule-form-options'
+import { useUpdateEventMutation } from '@/features/events/hooks/use-update-event-mutation'
+import { useDeleteEventMutation } from '@/features/events/hooks/use-delete-event-mutation'
 import {
   STAGE_LABELS,
   getStageDisplay,
@@ -35,6 +40,7 @@ import { createSignedAssetUrl } from '@/features/materials/api/create-signed-ass
 import { unlinkAssetFromApplications } from '@/features/materials/api/unlink-asset-from-applications'
 import { uploadAssetFile } from '@/features/materials/api/upload-asset-file'
 import type { AssetType, CoverLetterItem } from '@/features/materials/types'
+import type { ScheduleEvent } from '../api/get-application-detail'
 
 interface Props {
   id: string
@@ -69,6 +75,37 @@ function parseTags(tagInput: string) {
     .split(',')
     .map((tag) => tag.trim())
     .filter(Boolean)
+}
+
+function parseScheduleDescription(description: string | null) {
+  if (!description) {
+    return { place: '', memo: '' }
+  }
+
+  const [place, ...rest] = description.split(' · ')
+
+  return {
+    place: place?.trim() ?? '',
+    memo: rest.join(' · ').trim(),
+  }
+}
+
+function getScheduleOptionIdFromEvent(event: Pick<ScheduleEvent, 'type' | 'title' | 'stage'>): ScheduleFormOptionId {
+  return (
+    SCHEDULE_FORM_OPTIONS.find((option) => option.eventType === event.type && option.title === event.title)?.id ??
+    SCHEDULE_FORM_OPTIONS.find((option) => option.eventType === event.type && option.stage === event.stage)?.id ??
+    SCHEDULE_FORM_OPTIONS.find((option) => option.eventType === event.type)?.id ??
+    'custom'
+  )
+}
+
+function getCurrentScheduleDefaults() {
+  const now = new Date()
+
+  return {
+    date: format(now, 'yyyy-MM-dd'),
+    time: format(now, 'HH:mm'),
+  }
 }
 
 function parseInterviewContent(contentText: string | null) {
@@ -112,6 +149,8 @@ export function ApplicationDetailPage({ id }: Props) {
   const { mutate: changeStage } = useUpdateApplicationStageMutation()
   const { mutateAsync: updateApplication, isPending: isUpdatePending } = useUpdateApplicationMutation()
   const { mutateAsync: createSchedule, isPending: isCreateSchedulePending } = useCreateApplicationScheduleMutation()
+  const updateEventMutation = useUpdateEventMutation()
+  const deleteEventMutation = useDeleteEventMutation()
   const createAssetMutation = useCreateAssetMutation()
   const { mutateAsync: updateAsset } = useUpdateAssetMutation()
   const [stageDropdown, setStageDropdown] = useState<{
@@ -121,6 +160,7 @@ export function ApplicationDetailPage({ id }: Props) {
   } | null>(null)
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [isCreateAssetModalOpen, setIsCreateAssetModalOpen] = useState(false)
+  const [isCreatingAsset, setIsCreatingAsset] = useState(false)
   const [createMode, setCreateMode] = useState<CreateMode>('upload')
   const [uploadType, setUploadType] = useState<AssetType>('resume')
   const [writeType, setWriteType] = useState<'cover_letter' | 'interview_note'>('cover_letter')
@@ -136,6 +176,7 @@ export function ApplicationDetailPage({ id }: Props) {
   const [interviewNextSteps, setInterviewNextSteps] = useState('')
   const [notesDraft, setNotesDraft] = useState<string | null>(null)
   const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false)
+  const [editingScheduleEventId, setEditingScheduleEventId] = useState<string | null>(null)
   const [scheduleType, setScheduleType] = useState<ScheduleFormOptionId>('coding_test')
   const [scheduleDate, setScheduleDate] = useState('')
   const [scheduleTime, setScheduleTime] = useState('')
@@ -187,6 +228,19 @@ export function ApplicationDetailPage({ id }: Props) {
     resetCreateAssetState()
   }
 
+  useEscapeClose(Boolean(viewerAsset), () => {
+    setViewerAsset(null)
+    setViewerSignedUrl(null)
+    resetViewerEditState()
+  })
+
+  useEscapeClose(isCreateAssetModalOpen, closeCreateAssetModal)
+  useEscapeClose(isAssetLinkModalOpen, () => {
+    setIsAssetLinkModalOpen(false)
+    setSelectedAssetIds([])
+  })
+  useEscapeClose(isScheduleModalOpen, closeScheduleModal)
+
   function handleSelectedFile(file: File | null) {
     setSelectedFile(file)
     if (!uploadTitle && file) {
@@ -195,46 +249,56 @@ export function ApplicationDetailPage({ id }: Props) {
   }
 
   async function handleCreateAsset() {
-    if (createMode === 'upload') {
-      const uploadedFilePath = selectedFile ? await uploadAssetFile(selectedFile) : undefined
-      await createAssetMutation.mutateAsync({
-        type: uploadType,
-        title: uploadTitle.trim(),
-        fileUrl: uploadedFilePath,
-        tags: parseTags(uploadTags),
-        linkedApplicationIds: [id],
-      })
-    } else if (writeType === 'cover_letter') {
-      await createAssetMutation.mutateAsync({
-        type: 'cover_letter',
-        title: writeTitle.trim(),
-        tags: parseTags(writeTags),
-        linkedApplicationIds: [id],
-        coverLetterItems: coverLetterItems
-          .map((item) => ({
-            question: item.question.trim(),
-            answer: item.answer.trim(),
-          }))
-          .filter((item) => item.question && item.answer),
-      })
-    } else {
-      await createAssetMutation.mutateAsync({
-        type: 'interview_note',
-        title: writeTitle.trim(),
-        tags: parseTags(writeTags),
-        linkedApplicationIds: [id],
-        contentText: JSON.stringify({
-          interviewDate,
-          interviewStage,
-          review: interviewReview.trim(),
-          nextSteps: interviewNextSteps.trim(),
-        }),
-      })
+    if (isCreatingAsset) {
+      return
     }
 
-    await queryClient.invalidateQueries({ queryKey: queryKeys.applications.detail(id) })
-    toast.success('지원 자료가 생성되었어요')
-    closeCreateAssetModal()
+    setIsCreatingAsset(true)
+
+    try {
+      if (createMode === 'upload') {
+        const uploadedFilePath = selectedFile ? await uploadAssetFile(selectedFile) : undefined
+        await createAssetMutation.mutateAsync({
+          type: uploadType,
+          title: uploadTitle.trim(),
+          fileUrl: uploadedFilePath,
+          tags: parseTags(uploadTags),
+          linkedApplicationIds: [id],
+        })
+      } else if (writeType === 'cover_letter') {
+        await createAssetMutation.mutateAsync({
+          type: 'cover_letter',
+          title: writeTitle.trim(),
+          tags: parseTags(writeTags),
+          linkedApplicationIds: [id],
+          coverLetterItems: coverLetterItems
+            .map((item) => ({
+              question: item.question.trim(),
+              answer: item.answer.trim(),
+            }))
+            .filter((item) => item.question && item.answer),
+        })
+      } else {
+        await createAssetMutation.mutateAsync({
+          type: 'interview_note',
+          title: writeTitle.trim(),
+          tags: parseTags(writeTags),
+          linkedApplicationIds: [id],
+          contentText: JSON.stringify({
+            interviewDate,
+            interviewStage,
+            review: interviewReview.trim(),
+            nextSteps: interviewNextSteps.trim(),
+          }),
+        })
+      }
+
+      await queryClient.invalidateQueries({ queryKey: queryKeys.applications.detail(id) })
+      toast.success('지원 자료가 생성되었어요')
+      closeCreateAssetModal()
+    } finally {
+      setIsCreatingAsset(false)
+    }
   }
   const currentNotes = notesDraft ?? application?.notes ?? ''
 
@@ -275,6 +339,38 @@ export function ApplicationDetailPage({ id }: Props) {
     if (diff < 0) return null
     if (diff === 0) return 'D-Day'
     return `D-${diff}`
+  }
+
+  function resetScheduleForm() {
+    const defaults = getCurrentScheduleDefaults()
+    setEditingScheduleEventId(null)
+    setScheduleType('coding_test')
+    setScheduleDate(defaults.date)
+    setScheduleTime(defaults.time)
+    setSchedulePlace('')
+    setScheduleMemo('')
+  }
+
+  function openCreateScheduleModal() {
+    resetScheduleForm()
+    setIsScheduleModalOpen(true)
+  }
+
+  function openEditScheduleModal(event: ScheduleEvent) {
+    const parsedDescription = parseScheduleDescription(event.description)
+
+    setEditingScheduleEventId(event.id)
+    setScheduleType(getScheduleOptionIdFromEvent(event))
+    setScheduleDate(format(new Date(event.startAt), 'yyyy-MM-dd'))
+    setScheduleTime(event.allDay ? '' : format(new Date(event.startAt), 'HH:mm'))
+    setSchedulePlace(parsedDescription.place)
+    setScheduleMemo(parsedDescription.memo)
+    setIsScheduleModalOpen(true)
+  }
+
+  function closeScheduleModal() {
+    setIsScheduleModalOpen(false)
+    resetScheduleForm()
   }
 
   function getAssetTypeLabel(type: string) {
@@ -441,6 +537,51 @@ export function ApplicationDetailPage({ id }: Props) {
     toast.success('지원 자료 연결이 해제되었어요')
   }
 
+  async function handleSaveSchedule() {
+    if (!scheduleDate || !scheduleTime) {
+      return
+    }
+
+    const scheduleOption = getScheduleFormOption(scheduleType)
+    const input = {
+      title: scheduleOption.title,
+      type: scheduleOption.eventType,
+      startAt: new Date(`${scheduleDate}T${scheduleTime}:00`).toISOString(),
+      description: [schedulePlace.trim(), scheduleMemo.trim()].filter(Boolean).join(' · ') || undefined,
+      stage: scheduleOption.stage,
+    }
+
+    if (editingScheduleEventId) {
+      await updateEventMutation.mutateAsync({
+        id: editingScheduleEventId,
+        input,
+      })
+      await queryClient.invalidateQueries({ queryKey: queryKeys.applications.detail(id) })
+      toast.success('일정이 수정되었어요')
+    } else {
+      await createSchedule({
+        applicationId: id,
+        ...input,
+        stage: input.stage ?? undefined,
+      })
+      toast.success('일정이 추가되었어요')
+    }
+
+    closeScheduleModal()
+  }
+
+  async function handleDeleteSchedule(eventId: string) {
+    const shouldDelete = window.confirm('이 일정을 삭제할까요?')
+
+    if (!shouldDelete) {
+      return
+    }
+
+    await deleteEventMutation.mutateAsync(eventId)
+    await queryClient.invalidateQueries({ queryKey: queryKeys.applications.detail(id) })
+    toast.success('일정이 삭제되었어요')
+  }
+
   const linkedAssetIds = new Set(linkedAssets.map((asset) => asset.id))
   const linkableAssets = assets.filter((asset) => !linkedAssetIds.has(asset.id))
 
@@ -579,13 +720,14 @@ export function ApplicationDetailPage({ id }: Props) {
   return (
     <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[var(--color-surface)]">
       {/* Topbar */}
-      <div className="flex h-[56px] shrink-0 items-center gap-2.5 border-b border-[var(--color-border-subtle)] bg-white px-7 sticky top-0 z-40">
-        <nav className="flex items-center gap-1.5 text-[13px] text-[var(--color-text-tertiary)]">
+      <div className="sticky top-0 z-40 flex h-auto shrink-0 flex-wrap items-center gap-2.5 border-b border-[var(--color-border-subtle)] bg-white px-4 py-3 md:h-[56px] md:flex-nowrap md:px-7 md:py-0">
+        <MobileSidebarToggle />
+        <nav className="flex min-w-0 items-center gap-1.5 text-[13px] text-[var(--color-text-tertiary)]">
           <Link href="/applications" className="text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-primary)]">
             지원 관리
           </Link>
           <span className="text-[12px]">›</span>
-          <span className="font-medium text-[var(--color-text-primary)]">
+          <span className="truncate font-medium text-[var(--color-text-primary)]">
             {application.companyName} · {application.roleName}
           </span>
         </nav>
@@ -605,9 +747,9 @@ export function ApplicationDetailPage({ id }: Props) {
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-auto px-7 py-7">
+      <div className="flex-1 overflow-auto px-4 py-4 md:px-7 md:py-7">
         {/* Title section */}
-        <div className="mb-4 rounded-[var(--radius-xl)] border border-[var(--color-border-subtle)] bg-white px-7 py-6">
+        <div className="mb-4 rounded-[var(--radius-xl)] border border-[var(--color-border-subtle)] bg-white px-4 py-5 md:px-7 md:py-6">
           <div className="mb-3.5 flex items-start gap-4">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-alt)] text-[16px] font-bold text-[var(--color-text-secondary)]">
               {companyInitial}
@@ -652,7 +794,7 @@ export function ApplicationDetailPage({ id }: Props) {
             )}
           </div>
 
-          <div className="mt-4 flex border-t border-[var(--color-border-subtle)] pt-4">
+          <div className="mt-4 grid grid-cols-2 border-t border-[var(--color-border-subtle)] pt-4 md:flex">
             {[
               { label: '지원일', value: formatDate(application.appliedAt), sub: formatDateSub(application.appliedAt) },
               { label: '마감일', value: formatDate(application.deadlineAt), sub: dday.label ?? '—' },
@@ -661,7 +803,7 @@ export function ApplicationDetailPage({ id }: Props) {
             ].map((item, i) => (
               <div
                 key={i}
-                className={`flex flex-1 flex-col gap-[3px] px-5 ${i === 0 ? 'pl-0' : ''} ${i < 3 ? 'border-r border-[var(--color-border-subtle)]' : ''}`}
+                className={`flex flex-1 flex-col gap-[3px] px-3 py-3 md:px-5 md:py-0 ${i === 0 ? 'md:pl-0' : ''} ${i % 2 === 0 ? 'pl-0' : ''} ${i < 2 ? 'border-b border-[var(--color-border-subtle)] md:border-b-0' : ''} ${i === 0 || i === 2 ? 'border-r border-[var(--color-border-subtle)] md:border-r md:border-[var(--color-border-subtle)]' : ''} ${i < 3 ? 'md:border-r md:border-[var(--color-border-subtle)]' : ''}`}
               >
                 <span className="text-[11px] font-semibold uppercase tracking-[0.4px] text-[var(--color-text-tertiary)]">
                   {item.label}
@@ -676,12 +818,12 @@ export function ApplicationDetailPage({ id }: Props) {
         </div>
 
         {/* Two-column layout */}
-        <div className="grid grid-cols-[1fr_360px] items-start gap-4">
+        <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[1fr_360px]">
           {/* Main column */}
           <div className="flex flex-col gap-3.5">
             {/* Job posting info */}
             <section className="overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-subtle)] bg-white">
-              <div className="flex items-center justify-between border-b border-[var(--color-border-subtle)] px-5 py-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border-subtle)] px-4 py-3.5 md:px-5">
                 <h2 className="flex items-center gap-1.5 text-[13.5px] font-semibold text-[var(--color-text-primary)]">
                   <svg width="15" height="15" viewBox="0 0 15 15" fill="none" className="text-[var(--color-text-tertiary)]">
                     <rect x="1" y="2" width="13" height="11" rx="1.5" stroke="currentColor" strokeWidth="1.3"/>
@@ -700,7 +842,7 @@ export function ApplicationDetailPage({ id }: Props) {
                   </a>
                 ) : null}
               </div>
-              <div className="px-5 py-[18px]">
+              <div className="px-4 py-[18px] md:px-5">
                 {application.postingUrl ? (
                   <div className="mb-3.5 flex items-center gap-2 rounded-[var(--radius)] border border-[var(--color-border-subtle)] bg-[var(--color-surface)] px-3.5 py-2.5">
                     <svg width="13" height="13" viewBox="0 0 13 13" fill="none" className="shrink-0 text-[var(--color-text-tertiary)]">
@@ -729,7 +871,7 @@ export function ApplicationDetailPage({ id }: Props) {
                   </div>
                 ) : null}
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {[
                     { label: '마감일', value: formatDate(application.deadlineAt) },
                     { label: '플랫폼', value: application.sourcePlatform ? SOURCE_PLATFORM_LABELS[application.sourcePlatform] : null },
@@ -758,7 +900,7 @@ export function ApplicationDetailPage({ id }: Props) {
             </section>
 
             <section className="overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-subtle)] bg-white">
-              <div className="flex items-center justify-between border-b border-[var(--color-border-subtle)] px-5 py-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border-subtle)] px-4 py-3.5 md:px-5">
                 <h2 className="flex items-center gap-1.5 text-[13.5px] font-semibold text-[var(--color-text-primary)]">
                   <svg width="15" height="15" viewBox="0 0 15 15" fill="none" className="text-[var(--color-text-tertiary)]">
                     <path d="M3 2h6l3 3v8H3V2z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
@@ -766,7 +908,7 @@ export function ApplicationDetailPage({ id }: Props) {
                   </svg>
                   지원 자료
                 </h2>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <button
                     type="button"
                     onClick={openCreateAssetModal}
@@ -788,7 +930,7 @@ export function ApplicationDetailPage({ id }: Props) {
                   </button>
                 </div>
               </div>
-              <div className="px-5 py-[18px]">
+              <div className="px-4 py-[18px] md:px-5">
                 {linkedAssets.length === 0 ? (
                   <p className="text-[13px] text-[var(--color-text-tertiary)]">연결된 자료가 없어요.</p>
                 ) : (
@@ -821,7 +963,7 @@ export function ApplicationDetailPage({ id }: Props) {
                             externalUrl: asset.externalUrl,
                           })
                         }}
-                        className="flex cursor-pointer items-center gap-3 rounded-[var(--radius)] border border-[var(--color-border-subtle)] px-3.5 py-3 text-left transition-colors hover:bg-[var(--color-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary-soft)]"
+                        className="flex cursor-pointer flex-wrap items-center gap-3 rounded-[var(--radius)] border border-[var(--color-border-subtle)] px-3.5 py-3 text-left transition-colors hover:bg-[var(--color-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary-soft)] sm:flex-nowrap"
                       >
                         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[var(--color-surface)] text-[16px]">
                           {asset.type === 'resume' ? '📄' : asset.type === 'cover_letter' ? '✍️' : asset.type === 'portfolio' ? '🗂️' : '📎'}
@@ -830,7 +972,7 @@ export function ApplicationDetailPage({ id }: Props) {
                           <p className="truncate text-[13px] font-semibold text-[var(--color-text-primary)]">{asset.title}</p>
                           <p className="text-[12px] text-[var(--color-text-tertiary)]">{formatDate(asset.linkedAt)} 연결</p>
                         </div>
-                        <div className="ml-auto flex items-center gap-2">
+                        <div className="flex w-full items-center justify-end gap-2 sm:ml-auto sm:w-auto">
                           <span className="rounded-full bg-[var(--color-surface)] px-2 py-1 text-[11px] font-medium text-[var(--color-text-secondary)]">
                             {getAssetTypeLabel(asset.type)}
                           </span>
@@ -853,7 +995,7 @@ export function ApplicationDetailPage({ id }: Props) {
             </section>
 
             <section className="overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-subtle)] bg-white">
-              <div className="flex items-center justify-between border-b border-[var(--color-border-subtle)] px-5 py-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border-subtle)] px-4 py-3.5 md:px-5">
                 <h2 className="flex items-center gap-1.5 text-[13.5px] font-semibold text-[var(--color-text-primary)]">
                   <svg width="15" height="15" viewBox="0 0 15 15" fill="none" className="text-[var(--color-text-tertiary)]">
                     <path d="M2.5 2.5h10v9.5l-2-1.5-2 1.5-2-1.5-2 1.5V2.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
@@ -875,7 +1017,7 @@ export function ApplicationDetailPage({ id }: Props) {
                   </button>
                 ) : null}
               </div>
-              <div className="px-5 py-[18px]">
+              <div className="px-4 py-[18px] md:px-5">
                 <textarea
                   value={currentNotes}
                   onChange={(e) => setNotesDraft(e.target.value)}
@@ -888,7 +1030,7 @@ export function ApplicationDetailPage({ id }: Props) {
 
           <div className="flex flex-col gap-3.5">
             <section className="overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-subtle)] bg-white">
-              <div className="flex items-center justify-between border-b border-[var(--color-border-subtle)] px-5 py-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border-subtle)] px-4 py-3.5 md:px-5">
                 <h2 className="flex items-center gap-1.5 text-[13.5px] font-semibold text-[var(--color-text-primary)]">
                   <svg width="15" height="15" viewBox="0 0 15 15" fill="none" className="text-[var(--color-text-tertiary)]">
                     <rect x="1" y="2" width="13" height="12" rx="1.5" stroke="currentColor" strokeWidth="1.3"/>
@@ -898,13 +1040,13 @@ export function ApplicationDetailPage({ id }: Props) {
                 </h2>
                 <button
                   type="button"
-                  onClick={() => setIsScheduleModalOpen(true)}
+                  onClick={openCreateScheduleModal}
                   className="text-[12.5px] font-medium text-[var(--color-primary)] transition-colors hover:underline"
                 >
                   + 일정 추가
                 </button>
               </div>
-              <div className="px-5 py-[18px]">
+              <div className="px-4 py-[18px] md:px-5">
                 {scheduleEvents.length === 0 ? (
                   <p className="text-[13px] text-[var(--color-text-tertiary)]">등록된 일정이 없어요.</p>
                 ) : (
@@ -927,13 +1069,31 @@ export function ApplicationDetailPage({ id }: Props) {
                               <p className="mt-1 text-[12px] leading-relaxed text-[var(--color-text-tertiary)]">{event.description}</p>
                             ) : null}
                           </div>
-                          {eventDday ? (
-                            <div className="shrink-0">
+                          <div className="flex shrink-0 flex-col items-end justify-between gap-2 self-stretch">
+                            {eventDday ? (
                               <span className={`rounded-[4px] px-1.5 py-0.5 text-[11px] font-semibold ${eventDday === 'D-Day' || eventDday === 'D-1' ? 'bg-[var(--color-destructive-soft)] text-[var(--color-destructive)]' : 'bg-[var(--color-surface)] text-[var(--color-text-secondary)]'}`}>
                                 {eventDday}
                               </span>
+                            ) : null}
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => openEditScheduleModal(event)}
+                                className="text-[12px] font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
+                              >
+                                수정
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  void handleDeleteSchedule(event.id)
+                                }}
+                                className="text-[12px] font-medium text-[var(--color-text-tertiary)] transition-colors hover:text-[var(--color-destructive)]"
+                              >
+                                삭제
+                              </button>
                             </div>
-                          ) : null}
+                          </div>
                         </div>
                       )
                     })}
@@ -966,19 +1126,29 @@ export function ApplicationDetailPage({ id }: Props) {
       />
 
       {viewerAsset ? (
-        <div
-          className="fixed inset-0 z-[170] flex items-center justify-center bg-[rgba(15,17,23,0.45)]"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) {
-              setViewerAsset(null)
-              setViewerSignedUrl(null)
-              resetViewerEditState()
-            }
+        <ResponsiveModal
+          onClose={() => {
+            setViewerAsset(null)
+            setViewerSignedUrl(null)
+            resetViewerEditState()
           }}
+          overlayClassName="z-[170] bg-[rgba(15,17,23,0.45)]"
+          panelClassName="bg-transparent md:bg-transparent"
+          dialogClassName="flex flex-1"
+          role={null}
+          ariaLabel={
+            viewerAsset.type === 'interview_note'
+              ? '면접 노트 보기'
+              : viewerAsset.type === 'cover_letter'
+                ? '자기소개서 보기'
+                : viewerDetail?.asset.contentText && !viewerAsset.fileUrl && !viewerAsset.externalUrl
+                  ? '작성 내용 보기'
+                  : '파일 미리보기'
+          }
         >
           {viewerAsset.type === 'interview_note' ? (
-            <div className="w-full max-w-[760px] rounded-[var(--radius-xl)] bg-white shadow-[0_20px_60px_rgba(0,0,0,0.15)]" role="dialog" aria-label="면접 노트 보기">
-              <div className="flex items-center gap-3 border-b border-[var(--color-border-subtle)] px-6 py-5">
+            <div className="flex h-[100dvh] w-full flex-col rounded-none bg-white shadow-[0_20px_60px_rgba(0,0,0,0.15)] md:h-auto md:max-w-[760px] md:rounded-[var(--radius-xl)]" role="dialog" aria-label="면접 노트 보기">
+              <ResponsiveModalHeader className="flex items-center gap-3 border-b border-[var(--color-border-subtle)] px-4 py-4 md:px-6 md:py-5">
                 <div className="flex-1">
                   {isViewerEditing ? (
                     <input aria-label="자료 제목 수정" value={viewerEditTitle} onChange={(event) => setViewerEditTitle(event.target.value)} className="w-full rounded-[var(--radius)] border border-[var(--color-border)] px-3 py-2 text-[16px] font-bold text-[var(--color-text-primary)] outline-none" />
@@ -1002,8 +1172,8 @@ export function ApplicationDetailPage({ id }: Props) {
                   ) : null}
                   <button type="button" onClick={() => { setViewerAsset(null); setViewerSignedUrl(null); resetViewerEditState() }} className="text-[18px] text-[var(--color-text-tertiary)]">×</button>
                 </div>
-              </div>
-              <div className="space-y-5 px-6 py-5">
+              </ResponsiveModalHeader>
+              <ResponsiveModalBody className="space-y-5 px-4 py-4 md:px-6 md:py-5">
                 {isViewerEditing ? (
                   <>
                     <section>
@@ -1035,11 +1205,11 @@ export function ApplicationDetailPage({ id }: Props) {
                     </section>
                   </>
                 )}
-              </div>
+              </ResponsiveModalBody>
             </div>
           ) : viewerAsset.type === 'cover_letter' ? (
-            <div className="w-full max-w-[760px] rounded-[var(--radius-xl)] bg-white shadow-[0_20px_60px_rgba(0,0,0,0.15)]" role="dialog" aria-label="자기소개서 보기">
-              <div className="flex items-center gap-3 border-b border-[var(--color-border-subtle)] px-6 py-5">
+            <div className="flex h-[100dvh] w-full flex-col rounded-none bg-white shadow-[0_20px_60px_rgba(0,0,0,0.15)] md:h-auto md:max-w-[760px] md:rounded-[var(--radius-xl)]" role="dialog" aria-label="자기소개서 보기">
+              <ResponsiveModalHeader className="flex items-center gap-3 border-b border-[var(--color-border-subtle)] px-4 py-4 md:px-6 md:py-5">
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                   <div className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-[#F3E8FF] text-[#7C3AED]">✍️</div>
                   <div className="min-w-0 flex-1">
@@ -1063,8 +1233,8 @@ export function ApplicationDetailPage({ id }: Props) {
                   ) : null}
                   <button type="button" onClick={() => { setViewerAsset(null); setViewerSignedUrl(null); resetViewerEditState() }} className="text-[18px] text-[var(--color-text-tertiary)]">×</button>
                 </div>
-              </div>
-              <div className="max-h-[640px] space-y-4 overflow-y-auto px-6 py-5">
+              </ResponsiveModalHeader>
+              <ResponsiveModalBody className="space-y-4 px-4 py-4 md:max-h-[640px] md:px-6 md:py-5">
                 {isViewerEditing ? (
                   <>
                     {viewerEditCoverLetterItems.map((item, index) => (
@@ -1100,11 +1270,11 @@ export function ApplicationDetailPage({ id }: Props) {
                 ) : (
                   <div className="rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-surface)] px-6 py-10 text-center text-[13px] text-[var(--color-text-tertiary)]">표시할 자기소개서 문항이 없습니다.</div>
                 )}
-              </div>
+              </ResponsiveModalBody>
             </div>
           ) : (
-            <div className="w-full max-w-[860px] rounded-[var(--radius-xl)] bg-white shadow-[0_20px_60px_rgba(0,0,0,0.15)]" role="dialog" aria-label="파일 미리보기">
-              <div className="flex items-center gap-3 border-b border-[var(--color-border-subtle)] px-6 py-4">
+            <div className="flex h-[100dvh] w-full flex-col rounded-none bg-white shadow-[0_20px_60px_rgba(0,0,0,0.15)] md:h-auto md:max-w-[860px] md:rounded-[var(--radius-xl)]" role="dialog" aria-label="파일 미리보기">
+              <ResponsiveModalHeader className="flex items-center gap-3 border-b border-[var(--color-border-subtle)] px-4 py-4 md:px-6">
                 <div className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-[#FEE2E2] text-[#DC2626]">📄</div>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[14px] font-semibold text-[var(--color-text-primary)]">{viewerAsset.title}</div>
@@ -1113,11 +1283,11 @@ export function ApplicationDetailPage({ id }: Props) {
                   <button type="button" onClick={() => { void handleDownloadViewerAsset() }} className="inline-flex h-9 items-center gap-1 rounded-[var(--radius)] border border-[var(--color-border)] px-3 text-[12px] text-[var(--color-text-secondary)]">다운로드</button>
                 ) : null}
                 <button type="button" onClick={() => { setViewerAsset(null); setViewerSignedUrl(null); resetViewerEditState() }} className="text-[18px] text-[var(--color-text-tertiary)]">×</button>
-              </div>
-              <div className="flex min-h-[640px] items-center justify-center bg-[#F7F8FA]">
+              </ResponsiveModalHeader>
+              <ResponsiveModalBody className="flex min-h-0 items-center justify-center bg-[#F7F8FA] p-0 md:min-h-[640px]">
                 {viewerSignedUrl ? (
                   viewerAsset.fileUrl?.toLowerCase().endsWith('.pdf') ? (
-                    <iframe title={viewerAsset.title} src={viewerSignedUrl} className="h-[640px] w-full rounded-b-[var(--radius-xl)] border-0 bg-white" />
+                    <iframe title={viewerAsset.title} src={viewerSignedUrl} className="h-full min-h-0 w-full border-0 bg-white md:h-[640px] md:rounded-b-[var(--radius-xl)]" />
                   ) : (
                     <div className="rounded-[18px] border border-[var(--color-border-subtle)] bg-white px-10 py-16 text-center">
                       <div className="text-[14px] font-semibold text-[var(--color-text-primary)]">{viewerAsset.title}</div>
@@ -1129,27 +1299,24 @@ export function ApplicationDetailPage({ id }: Props) {
                     <div className="mt-2 text-[12.5px] text-[var(--color-text-tertiary)]">파일 URL을 불러오는 중이거나 미리보기를 지원하지 않습니다.</div>
                   </div>
                 )}
-              </div>
+              </ResponsiveModalBody>
             </div>
           )}
-        </div>
+        </ResponsiveModal>
       ) : null}
 
       {isCreateAssetModalOpen ? (
-        <div
-          className="fixed inset-0 z-[180] flex items-center justify-center bg-[rgba(15,17,23,0.45)]"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) {
-              closeCreateAssetModal()
-            }
-          }}
+        <ResponsiveModal
+          onClose={closeCreateAssetModal}
+          overlayClassName="z-[180] bg-[rgba(15,17,23,0.45)]"
+          panelClassName="overflow-hidden shadow-[0_20px_60px_rgba(0,0,0,0.15)] md:max-h-[calc(100vh-48px)] md:w-[560px] md:rounded-[var(--radius-xl)]"
+          ariaLabel="자료 추가"
         >
-          <div className="flex max-h-[calc(100vh-48px)] w-[560px] flex-col overflow-hidden rounded-[var(--radius-xl)] bg-white shadow-[0_20px_60px_rgba(0,0,0,0.15)]">
-            <div className="shrink-0 flex items-center gap-3 border-b border-[var(--color-border-subtle)] px-6 py-5">
+            <div className="shrink-0 flex items-center gap-3 border-b border-[var(--color-border-subtle)] px-4 py-4 md:px-6 md:py-5">
               <div className="flex-1 text-[16px] font-bold text-[var(--color-text-primary)]">자료 추가</div>
               <button type="button" onClick={closeCreateAssetModal} className="text-[18px] text-[var(--color-text-tertiary)]">×</button>
             </div>
-            <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 py-5">
+            <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 py-4 md:px-6 md:py-5">
               <div className="grid grid-cols-2 gap-2 rounded-[var(--radius)] bg-[var(--color-surface)] p-1">
                 <button type="button" onClick={() => setCreateMode('upload')} className={`rounded-[6px] px-4 py-2 text-[13.5px] ${createMode === 'upload' ? 'bg-white font-semibold text-[var(--color-text-primary)] shadow-sm' : 'text-[var(--color-text-secondary)]'}`}>
                   📎 파일 업로드
@@ -1201,7 +1368,7 @@ export function ApplicationDetailPage({ id }: Props) {
                     <input id="detail-upload-title" aria-label="자료 이름" className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] px-3 text-[13.5px]" value={uploadTitle} onChange={(event) => setUploadTitle(event.target.value)} />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                     <div className="flex flex-col gap-1.5">
                       <label htmlFor="detail-upload-linked-application" className="text-[12.5px] font-semibold text-[var(--color-text-secondary)]">연결된 지원</label>
                       <input id="detail-upload-linked-application" value={`${application.companyName} · ${application.roleName}`} disabled className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-[13.5px] text-[var(--color-text-secondary)]" />
@@ -1227,7 +1394,7 @@ export function ApplicationDetailPage({ id }: Props) {
                     <input id="detail-write-title" aria-label="제목" className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] px-3 text-[13.5px]" value={writeTitle} onChange={(event) => setWriteTitle(event.target.value)} />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                     <div className="flex flex-col gap-1.5">
                       <label htmlFor="detail-write-linked-application" className="text-[12.5px] font-semibold text-[var(--color-text-secondary)]">연결된 지원</label>
                       <input id="detail-write-linked-application" value={`${application.companyName} · ${application.roleName}`} disabled className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-[13.5px] text-[var(--color-text-secondary)]" />
@@ -1288,36 +1455,34 @@ export function ApplicationDetailPage({ id }: Props) {
                 </>
               )}
             </div>
-            <div className="shrink-0 flex justify-end gap-2 border-t border-[var(--color-border-subtle)] px-6 py-4">
+            <div className="shrink-0 flex justify-end gap-2 border-t border-[var(--color-border-subtle)] px-4 py-4 md:px-6">
               <button type="button" onClick={closeCreateAssetModal} className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] px-4 text-[13px] text-[var(--color-text-secondary)]">취소</button>
-              <button type="button" disabled={createAssetMutation.isPending} onClick={() => { void handleCreateAsset() }} className="inline-flex h-[38px] items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--color-primary)] px-5 text-[13.5px] font-semibold text-white disabled:opacity-70">
-                {createAssetMutation.isPending ? <LoaderCircle size={15} className="animate-spin" /> : null}
-                {createAssetMutation.isPending ? '저장 중...' : '저장'}
+              <button type="button" disabled={isCreatingAsset || createAssetMutation.isPending} onClick={() => { void handleCreateAsset() }} className="inline-flex h-[38px] items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--color-primary)] px-5 text-[13.5px] font-semibold text-white disabled:opacity-70">
+                {isCreatingAsset || createAssetMutation.isPending ? <LoaderCircle size={15} className="animate-spin" /> : null}
+                {isCreatingAsset || createAssetMutation.isPending ? '저장 중...' : '저장'}
               </button>
             </div>
-          </div>
-        </div>
+        </ResponsiveModal>
       ) : null}
 
       {isAssetLinkModalOpen ? (
-        <div
-          className="fixed inset-0 z-[175] flex items-center justify-center bg-[rgba(15,17,23,0.45)]"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) {
-              setIsAssetLinkModalOpen(false)
-              setSelectedAssetIds([])
-            }
+        <ResponsiveModal
+          onClose={() => {
+            setIsAssetLinkModalOpen(false)
+            setSelectedAssetIds([])
           }}
+          overlayClassName="z-[175] bg-[rgba(15,17,23,0.45)]"
+          panelClassName="shadow-[0_20px_60px_rgba(0,0,0,0.15)] md:max-w-[620px] md:rounded-[var(--radius-xl)]"
+          ariaLabel="지원 자료 연결"
         >
-          <div className="w-full max-w-[620px] rounded-[var(--radius-xl)] bg-white shadow-[0_20px_60px_rgba(0,0,0,0.15)]">
-            <div className="flex items-center justify-between border-b border-[var(--color-border-subtle)] px-6 py-5">
+            <div className="flex items-center justify-between border-b border-[var(--color-border-subtle)] px-4 py-4 md:px-6 md:py-5">
               <div>
                 <div className="text-[16px] font-bold text-[var(--color-text-primary)]">지원 자료 연결</div>
                 <div className="mt-1 text-[12.5px] text-[var(--color-text-tertiary)]">{application.companyName} · {application.roleName}</div>
               </div>
               <button type="button" onClick={() => { setIsAssetLinkModalOpen(false); setSelectedAssetIds([]) }} className="text-[18px] text-[var(--color-text-tertiary)]">×</button>
             </div>
-            <div className="px-6 py-5">
+            <div className="flex-1 overflow-y-auto px-4 py-4 md:px-6 md:py-5">
               <div className="mb-3 flex flex-wrap gap-1.5">
                 {selectedAssetIds.map((assetId) => {
                   const asset = linkableAssets.find((item) => item.id === assetId)
@@ -1356,35 +1521,31 @@ export function ApplicationDetailPage({ id }: Props) {
                 </div>
               </div>
             </div>
-            <div className="flex justify-end gap-2 border-t border-[var(--color-border-subtle)] px-6 py-4">
+            <div className="flex justify-end gap-2 border-t border-[var(--color-border-subtle)] px-4 py-4 md:px-6">
               <button type="button" onClick={() => { setIsAssetLinkModalOpen(false); setSelectedAssetIds([]) }} className="h-9 rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-4 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface)]">취소</button>
               <button type="button" disabled={selectedAssetIds.length === 0} onClick={() => { void handleLinkAssets() }} className="h-9 rounded-[var(--radius)] bg-[var(--color-primary)] px-5 text-[13px] font-semibold text-white transition-colors hover:bg-[var(--color-primary-hover)] disabled:opacity-60">연결 저장</button>
             </div>
-          </div>
-        </div>
+        </ResponsiveModal>
       ) : null}
 
       {isScheduleModalOpen ? (
-        <div
-          className="fixed inset-0 z-[180] flex items-center justify-center bg-[rgba(15,23,42,0.42)] p-4"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              setIsScheduleModalOpen(false)
-            }
-          }}
+        <ResponsiveModal
+          onClose={closeScheduleModal}
+          overlayClassName="z-[180] bg-[rgba(15,23,42,0.42)] p-4"
+          panelClassName="shadow-[0_20px_60px_rgba(15,23,42,0.24)] md:max-w-[520px] md:rounded-[var(--radius-xl)]"
+          ariaLabel={editingScheduleEventId ? '일정 수정' : '일정 추가'}
         >
-          <div className="w-full max-w-[520px] rounded-[var(--radius-xl)] bg-white shadow-[0_20px_60px_rgba(15,23,42,0.24)]">
-            <div className="flex items-center justify-between border-b border-[var(--color-border-subtle)] px-6 py-4">
-              <h2 className="text-[18px] font-semibold text-[var(--color-text-primary)]">일정 추가</h2>
+            <div className="flex items-center justify-between border-b border-[var(--color-border-subtle)] px-4 py-4 md:px-6">
+              <h2 className="text-[18px] font-semibold text-[var(--color-text-primary)]">{editingScheduleEventId ? '일정 수정' : '일정 추가'}</h2>
               <button
                 type="button"
-                onClick={() => setIsScheduleModalOpen(false)}
+                onClick={closeScheduleModal}
                 className="flex h-8 w-8 items-center justify-center rounded-[var(--radius)] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-text-primary)]"
               >
                 ×
               </button>
             </div>
-            <div className="grid gap-4 px-6 py-5">
+            <div className="grid flex-1 gap-4 overflow-y-auto px-4 py-4 md:px-6 md:py-5">
               <label className="grid gap-1.5 text-[12.5px] font-medium text-[var(--color-text-secondary)]">
                 일정 유형
                 <select
@@ -1397,7 +1558,7 @@ export function ApplicationDetailPage({ id }: Props) {
                   ))}
                 </select>
               </label>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 <label className="grid gap-1.5 text-[12.5px] font-medium text-[var(--color-text-secondary)]">
                   날짜
                   <input value={scheduleDate} onChange={(e) => setScheduleDate(e.target.value)} type="date" className="h-10 rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] outline-none" />
@@ -1416,43 +1577,26 @@ export function ApplicationDetailPage({ id }: Props) {
                 <textarea value={scheduleMemo} onChange={(e) => setScheduleMemo(e.target.value)} placeholder="준비 사항 등을 기록하세요" className="min-h-[88px] rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 py-2.5 text-[13.5px] text-[var(--color-text-primary)] outline-none" />
               </label>
             </div>
-            <div className="flex justify-end gap-2 border-t border-[var(--color-border-subtle)] px-6 py-4">
+            <div className="mt-auto flex justify-end gap-2 border-t border-[var(--color-border-subtle)] px-4 py-4 md:px-6">
               <button
                 type="button"
-                onClick={() => setIsScheduleModalOpen(false)}
+                onClick={closeScheduleModal}
                 className="h-9 rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-4 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface)]"
               >
                 취소
               </button>
               <button
                 type="button"
-                disabled={isCreateSchedulePending}
-                onClick={async () => {
-                  if (!scheduleDate || !scheduleTime) return
-
-                  const scheduleOption = getScheduleFormOption(scheduleType)
-                  await createSchedule({
-                    applicationId: id,
-                    title: scheduleOption.title,
-                    type: scheduleOption.eventType,
-                    startAt: new Date(`${scheduleDate}T${scheduleTime}:00`).toISOString(),
-                    description: [schedulePlace.trim(), scheduleMemo.trim()].filter(Boolean).join(' · ') || undefined,
-                    stage: scheduleOption.stage ?? application.currentStage,
-                  })
-                  toast.success('일정이 추가되었어요')
-                  setIsScheduleModalOpen(false)
-                  setScheduleDate('')
-                  setScheduleTime('')
-                  setSchedulePlace('')
-                  setScheduleMemo('')
+                disabled={isCreateSchedulePending || updateEventMutation.isPending}
+                onClick={() => {
+                  void handleSaveSchedule()
                 }}
                 className="h-9 rounded-[var(--radius)] bg-[var(--color-primary)] px-5 text-[13px] font-semibold text-white transition-colors hover:bg-[var(--color-primary-hover)] disabled:opacity-60"
               >
-                추가
+                {isCreateSchedulePending || updateEventMutation.isPending ? '저장 중...' : editingScheduleEventId ? '저장' : '추가'}
               </button>
             </div>
-          </div>
-        </div>
+        </ResponsiveModal>
       ) : null}
     </div>
   )

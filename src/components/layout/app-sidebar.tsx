@@ -61,6 +61,8 @@ const navItems = [
 interface Props {
   userName?: string | null
   userEmail?: string | null
+  mobile?: boolean
+  onNavigate?: () => void
 }
 
 function getDisplayName(userName?: string | null, userEmail?: string | null) {
@@ -73,7 +75,7 @@ function getInitial(displayName: string) {
   return displayName.charAt(0).toUpperCase()
 }
 
-export function AppSidebar({ userName, userEmail }: Props) {
+export function AppSidebar({ userName, userEmail, mobile = false, onNavigate }: Props) {
   const pathname = usePathname()
   const settingsActive = pathname === '/settings'
   const displayName = getDisplayName(userName, userEmail)
@@ -81,9 +83,15 @@ export function AppSidebar({ userName, userEmail }: Props) {
   const initial = getInitial(displayName)
 
   return (
-    <aside className="flex h-screen w-[240px] shrink-0 flex-col border-r border-[var(--color-border-subtle)] bg-white">
+    <aside
+      className={cn(
+        'flex h-screen w-[240px] shrink-0 flex-col border-r border-[var(--color-border-subtle)] bg-white',
+        mobile ? 'shadow-[0_24px_80px_rgba(15,17,23,0.18)]' : '',
+      )}
+    >
       <Link
         href="/"
+        onClick={onNavigate}
         className="flex h-[64px] items-center gap-[9px] border-b border-[var(--color-border-subtle)] px-5 no-underline"
       >
         <ApplyNoteLogo textClassName="tracking-[-0.3px]" />
@@ -97,6 +105,7 @@ export function AppSidebar({ userName, userEmail }: Props) {
             <Link
               key={href}
               href={href}
+              onClick={onNavigate}
               className={cn(
                 'mb-px flex items-center gap-[9px] rounded-[var(--radius)] px-[10px] py-2 text-[13.5px] font-medium transition-colors',
                 isActive
@@ -115,6 +124,7 @@ export function AppSidebar({ userName, userEmail }: Props) {
         <div className="mt-2 border-t border-[var(--color-border-subtle)] pt-2">
           <Link
             href="/settings"
+            onClick={onNavigate}
             className={cn(
               'mb-px flex items-center gap-[9px] rounded-[var(--radius)] px-[10px] py-2 text-[13.5px] font-medium transition-colors',
               settingsActive
@@ -134,7 +144,11 @@ export function AppSidebar({ userName, userEmail }: Props) {
       </nav>
 
       <div className="border-t border-[var(--color-border-subtle)] px-[10px] py-3">
-        <div className="flex cursor-pointer items-center gap-[9px] rounded-[var(--radius)] px-[10px] py-2 transition-colors hover:bg-[var(--color-surface)]">
+        <Link
+          href="/settings"
+          onClick={onNavigate}
+          className="flex items-center gap-[9px] rounded-[var(--radius)] px-[10px] py-2 transition-colors hover:bg-[var(--color-surface)]"
+        >
           <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-soft)] text-[12px] font-bold text-[var(--color-primary)]">
             {initial}
           </div>
@@ -142,7 +156,7 @@ export function AppSidebar({ userName, userEmail }: Props) {
             <div className="text-[13px] font-medium text-[var(--color-text-primary)]">{displayName}</div>
             <div className="truncate text-[11px] text-[var(--color-text-tertiary)]">{displayEmail}</div>
           </div>
-        </div>
+        </Link>
       </div>
     </aside>
   )

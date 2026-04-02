@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
+import { useEscapeClose } from '@/hooks/use-escape-close'
+import { ResponsiveModal, ResponsiveModalBody, ResponsiveModalFooter, ResponsiveModalHeader } from '@/components/common/responsive-modal'
 import { createApplicationSchema, type CreateApplicationFormInput, type CreateApplicationFormValues } from '../schemas/application-form-schema'
 import { useUpdateApplicationMutation } from '../hooks/use-update-application-mutation'
 import { SOURCE_PLATFORM_OPTIONS } from '../constants/stage-options'
@@ -59,12 +61,14 @@ export function EditApplicationDialog({ open, application, onClose }: Props) {
     setError(null)
   }, [application, open, reset])
 
-  if (!open) return null
-
   const handleClose = () => {
     setError(null)
     onClose()
   }
+
+  useEscapeClose(open, handleClose)
+
+  if (!open) return null
 
   const onSubmit = async (values: CreateApplicationFormValues) => {
     try {
@@ -90,17 +94,14 @@ export function EditApplicationDialog({ open, application, onClose }: Props) {
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-[rgba(15,17,23,0.5)] backdrop-blur-sm"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) handleClose()
-      }}
+    <ResponsiveModal
+      onClose={handleClose}
+      overlayClassName="z-[200] bg-[rgba(15,17,23,0.5)] backdrop-blur-sm"
+      panelClassName="shadow-[0_24px_64px_rgba(0,0,0,0.18)] md:max-h-[calc(100vh-80px)] md:w-[520px] md:rounded-[var(--radius-xl)]"
+      dialogClassName="relative flex flex-1 flex-col"
+      ariaLabel="지원 정보 편집"
     >
-      <div
-        className="relative flex max-h-[calc(100vh-80px)] w-[520px] flex-col rounded-[var(--radius-xl)] bg-white shadow-[0_24px_64px_rgba(0,0,0,0.18)]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex shrink-0 items-start justify-between px-7 pt-6">
+        <ResponsiveModalHeader className="flex items-start justify-between px-4 pt-5 md:px-7 md:pt-6">
           <div>
             <h2 className="text-[18px] font-bold tracking-[-0.3px] text-[var(--color-text-primary)]">지원 정보 편집</h2>
             <p className="mt-0.5 text-[13px] text-[var(--color-text-secondary)]">현재 지원 정보를 수정하세요</p>
@@ -115,10 +116,10 @@ export function EditApplicationDialog({ open, application, onClose }: Props) {
               <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
           </button>
-        </div>
+        </ResponsiveModalHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col overflow-hidden">
-          <div className="flex-1 overflow-y-auto px-7 py-5">
+          <ResponsiveModalBody className="md:px-7">
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="edit-company-name" className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">
@@ -227,9 +228,9 @@ export function EditApplicationDialog({ open, application, onClose }: Props) {
             {error && (
               <p className="mt-3 rounded-[var(--radius)] bg-red-50 px-3 py-2 text-[13px] text-red-600">{error}</p>
             )}
-          </div>
+          </ResponsiveModalBody>
 
-          <div className="flex shrink-0 items-center justify-between border-t border-[var(--color-border-subtle)] px-7 py-4">
+          <ResponsiveModalFooter className="flex items-center justify-between border-t border-[var(--color-border-subtle)] md:px-7">
             <button
               type="button"
               onClick={handleClose}
@@ -245,9 +246,8 @@ export function EditApplicationDialog({ open, application, onClose }: Props) {
             >
               {isPending ? '저장 중...' : '저장'}
             </button>
-          </div>
+          </ResponsiveModalFooter>
         </form>
-      </div>
-    </div>
+    </ResponsiveModal>
   )
 }

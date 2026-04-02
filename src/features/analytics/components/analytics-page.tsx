@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { NotificationBell } from '@/features/notifications/components/notification-bell'
+import { MobileSidebarToggle } from '@/components/layout/mobile-sidebar-toggle'
 import { Skeleton } from '@/components/common/loading-block'
 import { useAnalyticsMonthlyTrendQuery } from '../hooks/use-analytics-monthly-trend-query'
 import { useAnalyticsOverviewQuery } from '../hooks/use-analytics-overview-query'
@@ -115,12 +116,13 @@ export function AnalyticsPage() {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col overflow-auto bg-[var(--color-surface)]">
-      <div className="sticky top-0 z-40 flex h-[64px] items-center border-b border-[var(--color-border-subtle)] bg-white px-8">
+      <div className="sticky top-0 z-40 flex h-[64px] items-center gap-2.5 border-b border-[var(--color-border-subtle)] bg-white px-4 md:px-8">
+        <MobileSidebarToggle />
         <div className="flex-1 text-[15px] font-semibold text-[var(--color-text-primary)]">분석</div>
         <NotificationBell />
       </div>
 
-      <div className="min-w-0 flex-1 px-8 py-8">
+      <div className="min-w-0 flex-1 px-4 py-4 md:px-8 md:py-8">
         {isLoading ? (
           <div className="max-w-[1080px] space-y-6">
             <section className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
