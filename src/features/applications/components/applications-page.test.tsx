@@ -3,10 +3,13 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { ApplicationsPage } from './applications-page'
 
-const { mockPush, mockSearchParams, mockUpdateApplicationMutate, mockApplicationsData } = vi.hoisted(() => ({
+const { mockPush, mockSearchParams, mockUpdateApplicationMutate, mockDeleteApplicationMutateAsync, mockApplicationsData, mockToastSuccess, mockToastError } = vi.hoisted(() => ({
   mockPush: vi.fn(),
   mockSearchParams: new URLSearchParams('scope=active'),
   mockUpdateApplicationMutate: vi.fn(),
+  mockDeleteApplicationMutateAsync: vi.fn(),
+  mockToastSuccess: vi.fn(),
+  mockToastError: vi.fn(),
   mockApplicationsData: { items: [], meta: { total: 0, page: 1, pageSize: 10 } },
 }))
 
@@ -32,8 +35,15 @@ vi.mock('../hooks/use-update-application-stage-mutation', () => ({
 
 vi.mock('../hooks/use-delete-application-mutation', () => ({
   useDeleteApplicationMutation: () => ({
-    mutateAsync: vi.fn(),
+    mutateAsync: mockDeleteApplicationMutateAsync,
   }),
+}))
+
+vi.mock('sonner', () => ({
+  toast: {
+    success: mockToastSuccess,
+    error: mockToastError,
+  },
 }))
 
 vi.mock('../hooks/use-update-application-mutation', () => ({
@@ -43,13 +53,27 @@ vi.mock('../hooks/use-update-application-mutation', () => ({
 }))
 
 vi.mock('./applications-table', () => ({
-  ApplicationsTable: ({ onResultClick }: { onResultClick?: (id: string, currentResult: 'pending', e: React.MouseEvent) => void }) => (
-    <button
-      type="button"
-      onClick={(e) => onResultClick?.('app-1', 'pending', e)}
-    >
-      table
-    </button>
+  ApplicationsTable: ({
+    onResultClick,
+    onDeleteClick,
+  }: {
+    onResultClick?: (id: string, currentResult: 'pending', e: React.MouseEvent) => void
+    onDeleteClick?: (id: string) => void
+  }) => (
+    <>
+      <button
+        type="button"
+        onClick={(e) => onResultClick?.('app-1', 'pending', e)}
+      >
+        table
+      </button>
+      <button
+        type="button"
+        onClick={() => onDeleteClick?.('app-1')}
+      >
+        delete
+      </button>
+    </>
   ),
 }))
 
@@ -77,6 +101,9 @@ describe('ApplicationsPage filters', () => {
   beforeEach(() => {
     mockPush.mockReset()
     mockUpdateApplicationMutate.mockReset()
+    mockDeleteApplicationMutateAsync.mockReset()
+    mockToastSuccess.mockReset()
+    mockToastError.mockReset()
     mockApplicationsData.items = []
     mockApplicationsData.meta = { total: 0, page: 1, pageSize: 10 }
     ;['scope', 'q', 'companyName', 'roleName', 'currentStages', 'resultStatuses', 'page'].forEach((key) => {
@@ -136,6 +163,20 @@ describe('ApplicationsPage filters', () => {
     await waitFor(() => {
       expect(screen.getByPlaceholderText('회사명 검색')).toHaveValue('')
       expect(mockPush).toHaveBeenCalledWith('/applications?scope=active')
+    })
+  })
+
+  it('handles delete errors without unhandled rejection and shows an error toast', async () => {
+    const user = userEvent.setup()
+    mockDeleteApplicationMutateAsync.mockRejectedValue(new Error('지원 항목을 찾을 수 없습니다.'))
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+
+    render(<ApplicationsPage />)
+
+    await user.click(screen.getByRole('button', { name: 'delete' }))
+
+    await waitFor(() => {
+      expect(mockToastError).toHaveBeenCalledWith('지원 항목을 찾을 수 없습니다.')
     })
   })
 
