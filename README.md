@@ -1,5 +1,28 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Sentry
+
+Sentry is configured with `@sentry/nextjs`.
+
+Required environment variables:
+
+```bash
+NEXT_PUBLIC_SENTRY_DSN=
+```
+
+Optional server-side / build-time variables:
+
+```bash
+SENTRY_DSN=
+SENTRY_ENVIRONMENT=
+SENTRY_TRACES_SAMPLE_RATE=0
+SENTRY_AUTH_TOKEN=
+SENTRY_ORG=
+SENTRY_PROJECT=
+```
+
+If `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, and `SENTRY_PROJECT` are set, source maps can be uploaded during production builds.
+
 ## Getting Started
 
 First, run the development server:
