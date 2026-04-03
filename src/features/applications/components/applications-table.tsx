@@ -181,7 +181,7 @@ export function ApplicationsTable({ items, onStageClick, onResultClick, onDelete
 
               {/* Row actions */}
               <td className="h-[52px] px-3.5 align-middle">
-                <div className="hidden items-center justify-end gap-1 group-hover:flex">
+                <div className="flex items-center justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
                   <button
                     type="button"
                     aria-label={`${item.companyName} 삭제`}

@@ -16,7 +16,7 @@ export function useMarkAllNotificationsReadMutation() {
       queryClient.setQueriesData<NotificationsResponse>(
         { queryKey: queryKeys.notifications.all },
         (previous) => {
-          if (!previous) {
+          if (!previous || !Array.isArray(previous.data)) {
             return previous
           }
 

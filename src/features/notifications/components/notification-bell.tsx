@@ -18,6 +18,14 @@ function formatNotificationTime(createdAt: string) {
   return format(parseISO(createdAt), 'M월 d일 HH:mm', { locale: ko })
 }
 
+function getNotificationDisplayTitle(notification: NotificationItem) {
+  if (notification.type !== 'event_reminder') {
+    return notification.title
+  }
+
+  return notification.title.replace(/\s+(오늘|D-\d+)$/, '')
+}
+
 function getDday(notification: NotificationItem) {
   if (!notification.scheduledFor) {
     return null
@@ -80,13 +88,17 @@ export function NotificationBell({ buttonClassName }: NotificationBellProps) {
 
   async function handleNotificationClick(notification: NotificationItem) {
     if (!notification.readAt) {
-      await markReadMutation.mutateAsync(notification.id)
+      try {
+        await markReadMutation.mutateAsync(notification.id)
+      } catch {
+        // Allow navigation even if marking as read fails.
+      }
     }
 
     setIsOpen(false)
 
-    if (notification.relatedEntityType === 'application' && notification.relatedEntityId) {
-      router.push(`/applications/${notification.relatedEntityId}`)
+    if (notification.relatedApplicationId) {
+      router.push(`/applications/${notification.relatedApplicationId}`)
       return
     }
 
@@ -157,6 +169,7 @@ export function NotificationBell({ buttonClassName }: NotificationBellProps) {
             <div className="max-h-[400px] overflow-y-auto">
               {notifications.map((notification) => {
                 const dday = getDday(notification)
+                const displayTitle = getNotificationDisplayTitle(notification)
 
                 return (
                   <button
@@ -173,7 +186,7 @@ export function NotificationBell({ buttonClassName }: NotificationBellProps) {
                             {dday.label}
                           </span>
                         ) : null}
-                        <span className="min-w-0 truncate text-[13px] font-medium text-[var(--color-text-primary)]">{notification.title}</span>
+                        <span className="min-w-0 truncate text-[13px] font-medium text-[var(--color-text-primary)]">{displayTitle}</span>
                       </div>
                       {notification.body ? (
                         <div className="text-[12px] leading-[1.45] text-[var(--color-text-secondary)]">{notification.body}</div>

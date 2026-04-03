@@ -175,6 +175,7 @@ export function ApplicationDetailPage({ id }: Props) {
   const [interviewNextSteps, setInterviewNextSteps] = useState('')
   const [notesDraft, setNotesDraft] = useState<string | null>(null)
   const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false)
+  const [isSavingSchedule, setIsSavingSchedule] = useState(false)
   const [editingScheduleEventId, setEditingScheduleEventId] = useState<string | null>(null)
   const [scheduleType, setScheduleType] = useState<ScheduleFormOptionId>('coding_test')
   const [scheduleStartDate, setScheduleStartDate] = useState('')
@@ -547,6 +548,10 @@ export function ApplicationDetailPage({ id }: Props) {
   }
 
   async function handleSaveSchedule() {
+    if (isSavingSchedule || isCreateSchedulePending || updateEventMutation.isPending) {
+      return
+    }
+
     if (!scheduleStartDate || !scheduleStartTime) {
       toast.error('시작 날짜와 시간을 입력해주세요')
       return
@@ -581,23 +586,28 @@ export function ApplicationDetailPage({ id }: Props) {
       stage: scheduleOption.stage,
     }
 
-    if (editingScheduleEventId) {
-      await updateEventMutation.mutateAsync({
-        id: editingScheduleEventId,
-        input,
-      })
-      await queryClient.invalidateQueries({ queryKey: queryKeys.applications.detail(id) })
-      toast.success('일정이 수정되었어요')
-    } else {
-      await createSchedule({
-        applicationId: id,
-        ...input,
-        stage: input.stage ?? undefined,
-      })
-      toast.success('일정이 추가되었어요')
-    }
+    setIsSavingSchedule(true)
+    try {
+      if (editingScheduleEventId) {
+        await updateEventMutation.mutateAsync({
+          id: editingScheduleEventId,
+          input,
+        })
+        await queryClient.invalidateQueries({ queryKey: queryKeys.applications.detail(id) })
+        toast.success('일정이 수정되었어요')
+      } else {
+        await createSchedule({
+          applicationId: id,
+          ...input,
+          stage: input.stage ?? undefined,
+        })
+        toast.success('일정이 추가되었어요')
+      }
 
-    closeScheduleModal()
+      closeScheduleModal()
+    } finally {
+      setIsSavingSchedule(false)
+    }
   }
 
   async function handleDeleteSchedule(eventId: string) {
@@ -1658,13 +1668,13 @@ export function ApplicationDetailPage({ id }: Props) {
               </button>
               <button
                 type="button"
-                disabled={isCreateSchedulePending || updateEventMutation.isPending}
+                disabled={isSavingSchedule || isCreateSchedulePending || updateEventMutation.isPending}
                 onClick={() => {
                   void handleSaveSchedule()
                 }}
                 className="h-9 rounded-[var(--radius)] bg-[var(--color-primary)] px-5 text-[13px] font-semibold text-white transition-colors hover:bg-[var(--color-primary-hover)] disabled:opacity-60"
               >
-                {isCreateSchedulePending || updateEventMutation.isPending ? '저장 중...' : editingScheduleEventId ? '저장' : '추가'}
+                {isSavingSchedule || isCreateSchedulePending || updateEventMutation.isPending ? '저장 중...' : editingScheduleEventId ? '저장' : '추가'}
               </button>
             </div>
         </ResponsiveModal>

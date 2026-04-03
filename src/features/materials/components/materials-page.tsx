@@ -188,6 +188,7 @@ interface MaterialsPageProps {
 export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProps = {}) {
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const lastHydratedLinkStateRef = useRef<string | null>(null)
+  const isCreatingAssetRef = useRef(false)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
   const [viewerAsset, setViewerAsset] = useState<AssetListItem | null>(null)
   const [viewerSignedUrl, setViewerSignedUrl] = useState<string | null>(null)
@@ -345,10 +346,11 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
   }
 
   async function handleCreateAsset() {
-    if (isCreatingAsset) {
+    if (isCreatingAssetRef.current || isCreatingAsset) {
       return
     }
 
+    isCreatingAssetRef.current = true
     setIsCreatingAsset(true)
 
     try {
@@ -409,6 +411,7 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
     toast.success('지원 자료가 생성되었어요')
     closeCreateModal()
     } finally {
+      isCreatingAssetRef.current = false
       setIsCreatingAsset(false)
     }
   }
@@ -1107,7 +1110,11 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
                 </div>
               </ResponsiveModalHeader>
               <ResponsiveModalBody className="space-y-4 px-4 py-4 md:max-h-[640px] md:px-6 md:py-5">
-                {isViewerEditing ? (
+                {viewerDetailQuery.isLoading ? (
+                  <div className="flex min-h-[220px] items-center justify-center rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-surface)] px-6 py-10 text-center text-[13px] text-[var(--color-text-tertiary)]">
+                    자기소개서를 불러오는 중입니다.
+                  </div>
+                ) : isViewerEditing ? (
                   <>
                     {viewerEditCoverLetterItems.map((item, index) => (
                       <article key={item.id} className="rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-surface)] p-4">

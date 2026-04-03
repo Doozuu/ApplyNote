@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -39,6 +39,7 @@ export function CreateApplicationDialog({
   initialSelectedAssetIds = [],
   redirectPath = '/applications',
 }: Props) {
+  const isSubmittingRef = useRef(false)
   const router = useRouter()
   const { mutateAsync, isPending } = useCreateApplicationMutation()
   const { data: assets = [] } = useAssetsQuery(open)
@@ -82,6 +83,11 @@ export function CreateApplicationDialog({
   useEscapeClose(open, handleClose)
 
   const onSubmit = async (values: CreateApplicationFormValues) => {
+    if (isSubmittingRef.current || isPending) {
+      return
+    }
+
+    isSubmittingRef.current = true
     try {
       setError(null)
       const created = await mutateAsync({
@@ -108,6 +114,8 @@ export function CreateApplicationDialog({
       router.refresh()
     } catch (e) {
       setError(e instanceof Error ? e.message : '저장에 실패했습니다.')
+    } finally {
+      isSubmittingRef.current = false
     }
   }
 
