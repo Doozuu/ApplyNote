@@ -505,16 +505,24 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
     }
   }
 
-  function toggleSelectedUploadTag(tag: string) {
+  function addSelectedUploadTag(tag: string) {
     setSelectedUploadTags((prev) => (
-      prev.includes(tag) ? prev.filter((value) => value !== tag) : [...prev, tag]
+      prev.includes(tag) ? prev : [...prev, tag]
     ))
   }
 
-  function toggleSelectedWriteTag(tag: string) {
+  function removeSelectedUploadTag(tag: string) {
+    setSelectedUploadTags((prev) => prev.filter((value) => value !== tag))
+  }
+
+  function addSelectedWriteTag(tag: string) {
     setSelectedWriteTags((prev) => (
-      prev.includes(tag) ? prev.filter((value) => value !== tag) : [...prev, tag]
+      prev.includes(tag) ? prev : [...prev, tag]
     ))
+  }
+
+  function removeSelectedWriteTag(tag: string) {
+    setSelectedWriteTags((prev) => prev.filter((value) => value !== tag))
   }
 
   async function handleCreateAsset() {
@@ -1533,8 +1541,8 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
                       selectedTags={selectedUploadTags}
                       availableTags={availableTags}
                       onInputChange={setUploadTags}
-                      onSelectTag={toggleSelectedUploadTag}
-                      onRemoveTag={toggleSelectedUploadTag}
+                      onSelectTag={addSelectedUploadTag}
+                      onRemoveTag={removeSelectedUploadTag}
                     />
                   </div>
                 </>
@@ -1571,8 +1579,8 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
                       selectedTags={selectedWriteTags}
                       availableTags={availableTags}
                       onInputChange={setWriteTags}
-                      onSelectTag={toggleSelectedWriteTag}
-                      onRemoveTag={toggleSelectedWriteTag}
+                      onSelectTag={addSelectedWriteTag}
+                      onRemoveTag={removeSelectedWriteTag}
                     />
                   </div>
 
