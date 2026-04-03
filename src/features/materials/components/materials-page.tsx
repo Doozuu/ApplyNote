@@ -94,6 +94,158 @@ function parseTags(tagInput: string) {
     .filter(Boolean)
 }
 
+function mergeTags(tagInput: string, selectedTags: string[]) {
+  return Array.from(new Set([...selectedTags, ...parseTags(tagInput)]))
+}
+
+interface TagComboboxProps {
+  inputId: string
+  label: string
+  placeholder: string
+  inputValue: string
+  selectedTags: string[]
+  availableTags: string[]
+  onInputChange: (value: string) => void
+  onSelectTag: (tag: string) => void
+  onRemoveTag: (tag: string) => void
+}
+
+function TagCombobox({
+  inputId,
+  label,
+  placeholder,
+  inputValue,
+  selectedTags,
+  availableTags,
+  onInputChange,
+  onSelectTag,
+  onRemoveTag,
+}: TagComboboxProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null)
+  const [isOpen, setIsOpen] = useState(false)
+  const trimmedValue = inputValue.trim()
+  const normalizedSelected = selectedTags.map((tag) => tag.toLowerCase())
+  const filteredTags = availableTags.filter((tag) => (
+    !normalizedSelected.includes(tag.toLowerCase()) &&
+    (!trimmedValue || tag.toLowerCase().includes(trimmedValue.toLowerCase()))
+  ))
+  const canCreateTag = Boolean(trimmedValue) && !availableTags.some((tag) => tag.toLowerCase() === trimmedValue.toLowerCase())
+
+  useEffect(() => {
+    if (!isOpen) {
+      return
+    }
+
+    function handlePointerDown(event: MouseEvent) {
+      if (!containerRef.current?.contains(event.target as Node)) {
+        setIsOpen(false)
+      }
+    }
+
+    document.addEventListener('mousedown', handlePointerDown)
+    return () => document.removeEventListener('mousedown', handlePointerDown)
+  }, [isOpen])
+
+  const commitInputValue = () => {
+    const nextTags = parseTags(inputValue)
+    if (nextTags.length === 0) {
+      return
+    }
+
+    nextTags.forEach((tag) => onSelectTag(tag))
+    onInputChange('')
+    setIsOpen(false)
+  }
+
+  return (
+    <div ref={containerRef} className="flex flex-col gap-1.5">
+      <label htmlFor={inputId} className="text-[12.5px] font-semibold text-[var(--color-text-secondary)]">
+        {label}
+      </label>
+      <div className="relative">
+        <div
+          className="flex min-h-[38px] flex-wrap items-center gap-1 rounded-[var(--radius)] border border-[var(--color-border)] px-2 py-1.5"
+          onClick={() => setIsOpen(true)}
+        >
+          {selectedTags.map((tag) => (
+            <span
+              key={tag}
+              className="inline-flex items-center gap-1 rounded-full bg-[var(--color-primary-soft)] px-2 py-1 text-[11.5px] font-medium text-[var(--color-primary)]"
+            >
+              {tag}
+              <button
+                type="button"
+                aria-label={`${tag} 태그 제거`}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onRemoveTag(tag)
+                }}
+                className="flex h-4 w-4 items-center justify-center rounded-full text-[10px] hover:bg-[rgba(0,0,0,0.06)]"
+              >
+                ×
+              </button>
+            </span>
+          ))}
+          <input
+            id={inputId}
+            value={inputValue}
+            onFocus={() => setIsOpen(true)}
+            onChange={(event) => {
+              onInputChange(event.target.value)
+              setIsOpen(true)
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                const exactMatch = filteredTags.find((tag) => tag.toLowerCase() === trimmedValue.toLowerCase())
+                if (exactMatch) {
+                  onSelectTag(exactMatch)
+                  onInputChange('')
+                  setIsOpen(false)
+                  return
+                }
+                commitInputValue()
+              }
+            }}
+            className="h-6 min-w-[120px] flex-1 border-0 bg-transparent px-1 text-[13.5px] outline-none"
+            placeholder={selectedTags.length === 0 ? placeholder : '태그 추가'}
+          />
+        </div>
+
+        {isOpen && (filteredTags.length > 0 || canCreateTag) ? (
+          <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-20 overflow-hidden rounded-[var(--radius)] border border-[var(--color-border)] bg-white shadow-[0_8px_24px_rgba(15,17,23,0.08)]">
+            <div className="max-h-[180px] overflow-y-auto py-1">
+              {filteredTags.map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => {
+                    onSelectTag(tag)
+                    onInputChange('')
+                    setIsOpen(false)
+                  }}
+                  className="flex w-full items-center px-3 py-2 text-left text-[12.5px] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface)]"
+                >
+                  {tag}
+                </button>
+              ))}
+              {canCreateTag ? (
+                <button
+                  type="button"
+                  onClick={commitInputValue}
+                  className="flex w-full items-center px-3 py-2 text-left text-[12.5px] font-medium text-[var(--color-primary)] hover:bg-[var(--color-surface)]"
+                >
+                  "{trimmedValue}" 만들기
+                </button>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
 function parseInterviewContent(contentText: string | null) {
   if (!contentText) {
     return { interviewDate: '', interviewStage: '', review: '', nextSteps: '' }
@@ -215,9 +367,11 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
   const [uploadTitle, setUploadTitle] = useState('')
   const [uploadLinkedApplicationId, setUploadLinkedApplicationId] = useState('')
   const [uploadTags, setUploadTags] = useState('')
+  const [selectedUploadTags, setSelectedUploadTags] = useState<string[]>([])
   const [writeTitle, setWriteTitle] = useState('')
   const [writeLinkedApplicationId, setWriteLinkedApplicationId] = useState('')
   const [writeTags, setWriteTags] = useState('')
+  const [selectedWriteTags, setSelectedWriteTags] = useState<string[]>([])
   const [coverLetterItems, setCoverLetterItems] = useState<CoverLetterDraftItem[]>([createEmptyCoverLetterItem()])
   const [interviewDate, setInterviewDate] = useState('2026-03-28')
   const [interviewStage, setInterviewStage] = useState('1차 면접')
@@ -295,9 +449,11 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
     setUploadTitle('')
     setUploadLinkedApplicationId('')
     setUploadTags('')
+    setSelectedUploadTags([])
     setWriteTitle('')
     setWriteLinkedApplicationId('')
     setWriteTags('')
+    setSelectedWriteTags([])
     setCoverLetterItems([createEmptyCoverLetterItem()])
     setInterviewDate('2026-03-28')
     setInterviewStage('1차 면접')
@@ -345,6 +501,18 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
     }
   }
 
+  function toggleSelectedUploadTag(tag: string) {
+    setSelectedUploadTags((prev) => (
+      prev.includes(tag) ? prev.filter((value) => value !== tag) : [...prev, tag]
+    ))
+  }
+
+  function toggleSelectedWriteTag(tag: string) {
+    setSelectedWriteTags((prev) => (
+      prev.includes(tag) ? prev.filter((value) => value !== tag) : [...prev, tag]
+    ))
+  }
+
   async function handleCreateAsset() {
     if (isCreatingAssetRef.current || isCreatingAsset) {
       return
@@ -365,7 +533,7 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
         type: uploadType,
         title: uploadTitle.trim(),
         fileUrl: uploadedFilePath,
-        tags: parseTags(uploadTags),
+        tags: mergeTags(uploadTags, selectedUploadTags),
         linkedApplicationIds: uploadLinkedApplicationId ? [uploadLinkedApplicationId] : [],
       }
 
@@ -379,7 +547,7 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
       await createAssetMutation.mutateAsync({
         type: 'cover_letter',
         title: writeTitle.trim(),
-        tags: parseTags(writeTags),
+        tags: mergeTags(writeTags, selectedWriteTags),
         linkedApplicationIds: writeLinkedApplicationId ? [writeLinkedApplicationId] : [],
         coverLetterItems: coverLetterItems
           .map((item) => ({
@@ -397,7 +565,7 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
       await createAssetMutation.mutateAsync({
         type: 'interview_note',
         title: writeTitle.trim(),
-        tags: parseTags(writeTags),
+        tags: mergeTags(writeTags, selectedWriteTags),
         linkedApplicationIds: writeLinkedApplicationId ? [writeLinkedApplicationId] : [],
         contentText: JSON.stringify({
           interviewDate,
@@ -1156,7 +1324,7 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
                           답변 복사
                         </button>
                       </div>
-                      <div className="rounded-[var(--radius)] border border-[var(--color-border-subtle)] bg-white px-3 py-2 text-[13px] leading-6 text-[var(--color-text-secondary)]">{item.answer}</div>
+                      <div className="whitespace-pre-wrap rounded-[var(--radius)] border border-[var(--color-border-subtle)] bg-white px-3 py-2 text-[13px] leading-6 text-[var(--color-text-secondary)]">{item.answer}</div>
                       <div className="mt-1 text-right text-[11px] text-[var(--color-text-tertiary)]">{item.answer.trim().length}자</div>
                     </article>
                   ))
@@ -1353,10 +1521,17 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
                         ))}
                       </select>
                     </div>
-                    <div className="flex flex-col gap-1.5">
-                      <label htmlFor="upload-tags" className="text-[12.5px] font-semibold text-[var(--color-text-secondary)]">태그 (선택)</label>
-                      <input id="upload-tags" aria-label="태그 (선택)" className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] px-3 text-[13.5px]" placeholder="예: 백엔드, 2026 상반기" value={uploadTags} onChange={(event) => setUploadTags(event.target.value)} />
-                    </div>
+                    <TagCombobox
+                      inputId="upload-tags"
+                      label="태그 (선택)"
+                      placeholder="예: 백엔드"
+                      inputValue={uploadTags}
+                      selectedTags={selectedUploadTags}
+                      availableTags={availableTags}
+                      onInputChange={setUploadTags}
+                      onSelectTag={toggleSelectedUploadTag}
+                      onRemoveTag={toggleSelectedUploadTag}
+                    />
                   </div>
                 </>
               ) : (
@@ -1384,10 +1559,17 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
                         ))}
                       </select>
                     </div>
-                    <div className="flex flex-col gap-1.5">
-                      <label htmlFor="write-tags" className="text-[12.5px] font-semibold text-[var(--color-text-secondary)]">태그 (선택)</label>
-                      <input id="write-tags" className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] px-3 text-[13.5px]" placeholder="예: 면접, 복기" value={writeTags} onChange={(event) => setWriteTags(event.target.value)} />
-                    </div>
+                    <TagCombobox
+                      inputId="write-tags"
+                      label="태그 (선택)"
+                      placeholder="예: 면접"
+                      inputValue={writeTags}
+                      selectedTags={selectedWriteTags}
+                      availableTags={availableTags}
+                      onInputChange={setWriteTags}
+                      onSelectTag={toggleSelectedWriteTag}
+                      onRemoveTag={toggleSelectedWriteTag}
+                    />
                   </div>
 
                   {writeType === 'cover_letter' ? (
@@ -1406,6 +1588,7 @@ export function MaterialsPage({ initialViewerAssetId = null }: MaterialsPageProp
                             <textarea aria-label={`질문 ${index + 1}`} className="mb-2 min-h-[60px] w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] px-3 py-2 text-[13px]" placeholder="자기소개서 질문을 입력하세요" value={item.question} onChange={(event) => updateCoverLetterItem(item.id, 'question', event.target.value)} />
                             <div className="mb-2 text-[11.5px] font-semibold text-[var(--color-text-secondary)]">답변</div>
                             <textarea aria-label={`답변 ${index + 1}`} className="min-h-[110px] w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] px-3 py-2 text-[13px]" placeholder="답변을 입력하세요..." value={item.answer} onChange={(event) => updateCoverLetterItem(item.id, 'answer', event.target.value)} />
+                            <div className="mt-1 text-right text-[11px] text-[var(--color-text-tertiary)]">{item.answer.length}자</div>
                           </div>
                         ))}
                       </div>

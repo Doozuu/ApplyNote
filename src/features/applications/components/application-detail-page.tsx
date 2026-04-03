@@ -1295,7 +1295,7 @@ export function ApplicationDetailPage({ id }: Props) {
                           답변 복사
                         </button>
                       </div>
-                      <div className="rounded-[var(--radius)] border border-[var(--color-border-subtle)] bg-white px-3 py-2 text-[13px] leading-6 text-[var(--color-text-secondary)]">{item.answer}</div>
+                      <div className="whitespace-pre-wrap rounded-[var(--radius)] border border-[var(--color-border-subtle)] bg-white px-3 py-2 text-[13px] leading-6 text-[var(--color-text-secondary)]">{item.answer}</div>
                       <div className="mt-1 text-right text-[11px] text-[var(--color-text-tertiary)]">{item.answer.trim().length}자</div>
                     </article>
                   ))
@@ -1454,6 +1454,7 @@ export function ApplicationDetailPage({ id }: Props) {
                             <textarea aria-label={`질문 ${index + 1}`} className="mb-2 min-h-[60px] w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] px-3 py-2 text-[13px]" placeholder="자기소개서 질문을 입력하세요" value={item.question} onChange={(event) => updateCreateCoverLetterItem(item.id, 'question', event.target.value)} />
                             <div className="mb-2 text-[11.5px] font-semibold text-[var(--color-text-secondary)]">답변</div>
                             <textarea aria-label={`답변 ${index + 1}`} className="min-h-[110px] w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] px-3 py-2 text-[13px]" placeholder="답변을 입력하세요..." value={item.answer} onChange={(event) => updateCreateCoverLetterItem(item.id, 'answer', event.target.value)} />
+                            <div className="mt-1 text-right text-[11px] text-[var(--color-text-tertiary)]">{item.answer.length}자</div>
                           </div>
                         ))}
                       </div>
