@@ -36,7 +36,7 @@ export function ResponsiveModal({
         role={role ?? undefined}
         aria-modal={role ? ariaModal : undefined}
         aria-label={role ? ariaLabel : undefined}
-        className={`flex h-[100dvh] w-full flex-col rounded-none bg-white md:h-auto ${panelClassName}`.trim()}
+        className={`flex h-[100dvh] max-h-[100dvh] w-full flex-col rounded-none bg-white md:h-auto ${panelClassName}`.trim()}
         onClick={(event) => event.stopPropagation()}
       >
         <div className={dialogClassName}>{children}</div>
@@ -60,7 +60,7 @@ export function ResponsiveModalHeader({ children, className = '' }: SectionProps
 
 export function ResponsiveModalBody({ children, className = '' }: SectionProps) {
   return (
-    <div className={`flex-1 overflow-y-auto px-4 py-4 md:px-6 md:py-5 ${className}`.trim()}>
+    <div className={`flex-1 min-h-0 overflow-y-auto px-4 py-4 md:px-6 md:py-5 ${className}`.trim()}>
       {children}
     </div>
   )
