@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 export function AuthForm() {
   const router = useRouter()
   const [supabase] = useState(() => createClient())
+  const [isIosBrowser, setIsIosBrowser] = useState(false)
 
   useEffect(() => {
     let isMounted = true
@@ -29,6 +30,16 @@ export function AuthForm() {
   }, [router, supabase])
 
   const handleGoogleLogin = async () => {
+    const isInAppBrowser = () => {
+      const ua = navigator.userAgent
+      return /KAKAOTALK|Instagram|FBAN|FBAV|Line|NAVER/i.test(ua)
+    }
+
+    if (isInAppBrowser()) {
+      alert('원활한 로그인을 위해 Chrome 또는 Safari에서 열어주세요.')
+      return
+    }
+
     await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: `${window.location.origin}/api/auth/callback` },
