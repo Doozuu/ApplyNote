@@ -189,6 +189,10 @@ function TagCombobox({
           <input
             id={inputId}
             value={inputValue}
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
             onFocus={() => setIsOpen(true)}
             onChange={(event) => {
               onInputChange(event.target.value)
@@ -235,7 +239,7 @@ function TagCombobox({
                   onClick={commitInputValue}
                   className="flex w-full items-center px-3 py-2 text-left text-[12.5px] font-medium text-[var(--color-primary)] hover:bg-[var(--color-surface)]"
                 >
-                  "{trimmedValue}" 만들기
+                  &quot;{trimmedValue}&quot; 만들기
                 </button>
               ) : null}
             </div>
