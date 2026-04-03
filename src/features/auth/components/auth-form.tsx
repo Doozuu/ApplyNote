@@ -32,7 +32,7 @@ export function AuthForm() {
   const handleGoogleLogin = async () => {
     const isInAppBrowser = () => {
       const ua = navigator.userAgent
-      return /KAKAOTALK|Instagram|FBAN|FBAV|Line|NAVER/i.test(ua)
+      return /KAKAOTALK|Instagram|FBAN|FBAV|Line|NAVER|EVERYTIME/i.test(ua)
     }
 
     if (isInAppBrowser()) {
