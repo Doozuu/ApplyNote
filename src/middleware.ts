@@ -4,6 +4,28 @@ import { NextResponse, type NextRequest } from 'next/server'
 const PUBLIC_PATHS = ['/login', '/', '/landing-capture']
 const AUTH_PATHS = ['/login']
 
+function isInvalidSessionError(message?: string | null) {
+  const normalized = (message ?? '').toLowerCase()
+
+  return (
+    normalized.includes('invalid refresh token') ||
+    normalized.includes('refresh token') ||
+    normalized.includes('auth session missing') ||
+    normalized.includes('session missing') ||
+    normalized.includes('jwt expired')
+  )
+}
+
+function clearSupabaseCookies(request: NextRequest, response: NextResponse) {
+  request.cookies.getAll().forEach(({ name }) => {
+    if (name.startsWith('sb-')) {
+      response.cookies.delete(name)
+    }
+  })
+
+  return response
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
@@ -31,10 +53,23 @@ export async function middleware(request: NextRequest) {
     }
   )
 
-  const { data: { user } } = await supabase.auth.getUser()
-
   const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`)) || pathname.startsWith('/legal')
   const isAuthPath = AUTH_PATHS.some((p) => pathname.startsWith(p))
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser()
+
+  if (error && isInvalidSessionError(error.message)) {
+    if (!isPublic && !pathname.startsWith('/api')) {
+      return clearSupabaseCookies(
+        request,
+        NextResponse.redirect(new URL('/login', request.url))
+      )
+    }
+
+    return clearSupabaseCookies(request, response)
+  }
 
   // 로그인된 유저가 auth 페이지 접근 시 → dashboard로
   if (user && isAuthPath) {
