@@ -55,6 +55,7 @@ export function CreateApplicationDialog({
     handleSubmit,
     reset,
     setValue,
+    watch,
     formState: { errors, isValid },
   } = useForm<CreateApplicationFormInput, unknown, CreateApplicationFormValues>({
     resolver: zodResolver(createApplicationSchema),
@@ -69,6 +70,7 @@ export function CreateApplicationDialog({
       sourcePlatform: initialParsedPosting?.sourcePlatform ?? undefined,
     },
   })
+  const directPostingUrl = watch('postingUrl')
 
   const handleClose = () => {
     reset()
@@ -185,13 +187,25 @@ export function CreateApplicationDialog({
         {step === 'url' ? (
           <ResponsiveModalBody className="px-7 py-6">
             <div className="flex items-center gap-2">
-              <input
-                type="url"
-                value={postingUrlDraft}
-                onChange={(e) => setPostingUrlDraft(e.target.value)}
-                placeholder="https://careers.example.com/jobs/..."
-                className="h-[42px] flex-1 rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/10"
-              />
+              <div className="relative flex-1">
+                <input
+                  type="url"
+                  value={postingUrlDraft}
+                  onChange={(e) => setPostingUrlDraft(e.target.value)}
+                  placeholder="https://careers.example.com/jobs/..."
+                  className={`h-[42px] w-full rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/10 ${postingUrlDraft ? 'pr-10' : ''}`}
+                />
+                {postingUrlDraft ? (
+                  <button
+                    type="button"
+                    aria-label="공고 URL 삭제"
+                    onClick={() => setPostingUrlDraft('')}
+                    className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-[14px] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-text-primary)]"
+                  >
+                    ×
+                  </button>
+                ) : null}
+              </div>
               <button
                 type="button"
                 onClick={() => {
@@ -362,12 +376,24 @@ export function CreateApplicationDialog({
 
               <div className="mb-5 flex flex-col gap-1.5">
                 <label className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">공고 URL</label>
-                <input
-                  {...register('postingUrl')}
-                  type="url"
-                  placeholder="https://..."
-                  className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/10"
-                />
+                <div className="relative">
+                  <input
+                    {...register('postingUrl')}
+                    type="url"
+                    placeholder="https://..."
+                    className={`h-[38px] w-full rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[13.5px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/10 ${directPostingUrl ? 'pr-10' : ''}`}
+                  />
+                  {directPostingUrl ? (
+                    <button
+                      type="button"
+                      aria-label="직접 입력 공고 URL 삭제"
+                      onClick={() => setValue('postingUrl', '')}
+                      className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-[14px] text-[var(--color-text-tertiary)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-text-primary)]"
+                    >
+                      ×
+                    </button>
+                  ) : null}
+                </div>
               </div>
 
               <div className="mb-5 flex flex-col gap-1.5">
