@@ -4,6 +4,7 @@ import { filterApplicationsByPeriod, getAvailableAnalyticsPeriods, parseAnalytic
 
 const documentPassStages = new Set([
   'document_pass',
+  'aptitude_test',
   'test_or_assignment',
   'first_interview',
   'second_interview',
