@@ -6,6 +6,7 @@ export interface NotificationItem {
   body: string | null
   relatedEntityType: string | null
   relatedEntityId: string | null
+  relatedApplicationId: string | null
   scheduledFor: string | null
   deliveredAt: string | null
   readAt: string | null

@@ -90,6 +90,7 @@ export function CalendarPage({ initialDate }: CalendarPageProps = {}) {
   const [isMobile, setIsMobile] = useState(false)
   const [activeScheduleFilter, setActiveScheduleFilter] = useState<ScheduleFormOptionId | null>(null)
   const [isAddModalOpen, setIsAddModalOpen] = useState(false)
+  const [isSavingEvent, setIsSavingEvent] = useState(false)
   const [editingEventId, setEditingEventId] = useState<string | null>(null)
   const [selectedApplicationId, setSelectedApplicationId] = useState('')
   const [scheduleOptionId, setScheduleOptionId] = useState<ScheduleFormOptionId>('deadline')
@@ -217,6 +218,10 @@ export function CalendarPage({ initialDate }: CalendarPageProps = {}) {
   }
 
   async function handleSaveEvent() {
+    if (isSavingEvent || createEventMutation.isPending || updateEventMutation.isPending) {
+      return
+    }
+
     if (!selectedApplicationId || !startDate) {
       return
     }
@@ -251,19 +256,24 @@ export function CalendarPage({ initialDate }: CalendarPageProps = {}) {
       description: note.trim() || undefined,
     }
 
-    if (editingEventId) {
-      await updateEventMutation.mutateAsync({
-        id: editingEventId,
-        input,
-      })
-      toast.success('일정이 수정되었어요')
-    } else {
-      await createEventMutation.mutateAsync(input)
-      toast.success('일정이 추가되었어요')
-    }
+    setIsSavingEvent(true)
+    try {
+      if (editingEventId) {
+        await updateEventMutation.mutateAsync({
+          id: editingEventId,
+          input,
+        })
+        toast.success('일정이 수정되었어요')
+      } else {
+        await createEventMutation.mutateAsync(input)
+        toast.success('일정이 추가되었어요')
+      }
 
-    setIsAddModalOpen(false)
-    resetForm()
+      setIsAddModalOpen(false)
+      resetForm()
+    } finally {
+      setIsSavingEvent(false)
+    }
   }
 
   async function handleDeleteEvent(eventId: string) {
@@ -816,7 +826,7 @@ export function CalendarPage({ initialDate }: CalendarPageProps = {}) {
 
             <ResponsiveModalFooter className="flex justify-end gap-2 border-t border-[var(--color-border-subtle)] px-4 pt-3 md:px-6">
               <button type="button" onClick={() => setIsAddModalOpen(false)} className="h-[38px] rounded-[var(--radius)] border border-[var(--color-border)] px-4 text-[13px] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface)]">취소</button>
-              <button type="button" disabled={!selectedApplicationId || !startDate || !startTime} onClick={handleSaveEvent} className="h-[38px] rounded-[var(--radius)] bg-[var(--color-primary)] px-5 text-[13.5px] font-semibold text-white hover:bg-[var(--color-primary-hover)] disabled:opacity-60">저장하기</button>
+              <button type="button" disabled={!selectedApplicationId || !startDate || !startTime || isSavingEvent || createEventMutation.isPending || updateEventMutation.isPending} onClick={handleSaveEvent} className="h-[38px] rounded-[var(--radius)] bg-[var(--color-primary)] px-5 text-[13.5px] font-semibold text-white hover:bg-[var(--color-primary-hover)] disabled:opacity-60">{isSavingEvent || createEventMutation.isPending || updateEventMutation.isPending ? '저장 중...' : '저장하기'}</button>
             </ResponsiveModalFooter>
         </ResponsiveModal>
       ) : null}
