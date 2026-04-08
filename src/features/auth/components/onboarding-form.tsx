@@ -1,11 +1,26 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useEffect, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 
 export function OnboardingForm() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  useEffect(() => {
+    if (searchParams.get('signup') !== 'google') {
+      return
+    }
+
+    const gtag = (window as Window & {
+      gtag?: (...args: unknown[]) => void
+    }).gtag
+
+    gtag?.('event', 'sign_up', {
+      method: 'google',
+    })
+  }, [searchParams])
 
   const saveAndRedirect = async () => {
     setIsSubmitting(true)

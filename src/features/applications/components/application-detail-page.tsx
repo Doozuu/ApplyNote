@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Link2, LoaderCircle } from 'lucide-react'
+import { FileText, Link2, LoaderCircle, Paperclip, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { NotificationBell } from '@/features/notifications/components/notification-bell'
 import { MobileSidebarToggle } from '@/components/layout/mobile-sidebar-toggle'
@@ -220,8 +220,9 @@ export function ApplicationDetailPage({ id }: Props) {
     setInterviewNextSteps('')
   }
 
-  function openCreateAssetModal() {
+  function openCreateAssetModal(initialMode: CreateMode = 'upload') {
     resetCreateAssetState()
+    setCreateMode(initialMode)
     setIsCreateAssetModalOpen(true)
   }
 
@@ -943,14 +944,6 @@ export function ApplicationDetailPage({ id }: Props) {
                 <div className="flex flex-wrap items-center gap-3">
                   <button
                     type="button"
-                    onClick={openCreateAssetModal}
-                    className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[var(--color-primary)] transition-colors hover:underline"
-                  >
-                    <span aria-hidden="true">+</span>
-                    생성
-                  </button>
-                  <button
-                    type="button"
                     onClick={() => {
                       setSelectedAssetIds([])
                       setIsAssetLinkModalOpen(true)
@@ -964,63 +957,102 @@ export function ApplicationDetailPage({ id }: Props) {
               </div>
               <div className="px-4 py-[18px] md:px-5">
                 {linkedAssets.length === 0 ? (
-                  <p className="text-[13px] text-[var(--color-text-tertiary)]">연결된 자료가 없어요.</p>
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    <button
+                      type="button"
+                      onClick={() => openCreateAssetModal('write')}
+                      className="flex items-center gap-3 rounded-[16px] border border-[var(--color-border-subtle)] bg-[#FFFEFC] px-3.5 py-4 text-left transition-colors hover:border-[var(--color-primary)] hover:bg-[var(--color-primary-soft)]"
+                    >
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#EEEAFE] text-[#6D5CE8]">
+                        <FileText size={20} strokeWidth={1.8} />
+                      </div>
+                      <div>
+                        <div className="text-[14px] font-semibold tracking-[-0.2px] text-[var(--color-text-primary)]">글 작성</div>
+                        <div className="mt-0.5 text-[12px] text-[var(--color-text-secondary)]">자기소개서·면접 노트 직접 작성</div>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openCreateAssetModal('upload')}
+                      className="flex items-center gap-3 rounded-[16px] border border-[var(--color-border-subtle)] bg-[#FFFEFC] px-3.5 py-4 text-left transition-colors hover:border-[var(--color-primary)] hover:bg-[var(--color-primary-soft)]"
+                    >
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#EAF3FE] text-[#6A93D4]">
+                        <Paperclip size={20} strokeWidth={1.8} />
+                      </div>
+                      <div>
+                        <div className="text-[14px] font-semibold tracking-[-0.2px] text-[var(--color-text-primary)]">파일 업로드</div>
+                        <div className="mt-0.5 text-[12px] text-[var(--color-text-secondary)]">이력서·포트폴리오 등 첨부</div>
+                      </div>
+                    </button>
+                  </div>
                 ) : (
                   <div className="flex flex-col gap-2.5">
-                    {linkedAssets.map((asset) => (
-                      <div
-                        key={asset.id}
-                        role="button"
-                        tabIndex={0}
-                        onClick={() =>
-                          void openAssetViewer({
-                            id: asset.id,
-                            title: asset.title,
-                            type: asset.type as AssetType,
-                            fileUrl: asset.fileUrl,
-                            externalUrl: asset.externalUrl,
-                          })
-                        }
-                        onKeyDown={(event) => {
-                          if (event.key !== 'Enter' && event.key !== ' ') {
-                            return
+                    <div className="flex flex-col gap-2.5">
+                      {linkedAssets.map((asset) => (
+                        <div
+                          key={asset.id}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() =>
+                            void openAssetViewer({
+                              id: asset.id,
+                              title: asset.title,
+                              type: asset.type as AssetType,
+                              fileUrl: asset.fileUrl,
+                              externalUrl: asset.externalUrl,
+                            })
                           }
+                          onKeyDown={(event) => {
+                            if (event.key !== 'Enter' && event.key !== ' ') {
+                              return
+                            }
 
-                          event.preventDefault()
-                          void openAssetViewer({
-                            id: asset.id,
-                            title: asset.title,
-                            type: asset.type as AssetType,
-                            fileUrl: asset.fileUrl,
-                            externalUrl: asset.externalUrl,
-                          })
-                        }}
-                        className="flex cursor-pointer flex-wrap items-center gap-3 rounded-[var(--radius)] border border-[var(--color-border-subtle)] px-3.5 py-3 text-left transition-colors hover:bg-[var(--color-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary-soft)] sm:flex-nowrap"
+                            event.preventDefault()
+                            void openAssetViewer({
+                              id: asset.id,
+                              title: asset.title,
+                              type: asset.type as AssetType,
+                              fileUrl: asset.fileUrl,
+                              externalUrl: asset.externalUrl,
+                            })
+                          }}
+                          className="flex cursor-pointer flex-wrap items-center gap-3 rounded-[var(--radius)] border border-[var(--color-border-subtle)] px-3.5 py-3 text-left transition-colors hover:bg-[var(--color-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary-soft)] sm:flex-nowrap"
+                        >
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[var(--color-surface)] text-[16px]">
+                            {asset.type === 'resume' ? '📄' : asset.type === 'cover_letter' ? '✍️' : asset.type === 'portfolio' ? '🗂️' : '📎'}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[13px] font-semibold text-[var(--color-text-primary)]">{asset.title}</p>
+                            <p className="text-[12px] text-[var(--color-text-tertiary)]">{formatDate(asset.linkedAt)} 연결</p>
+                          </div>
+                          <div className="flex w-full items-center justify-end gap-2 sm:ml-auto sm:w-auto">
+                            <span className="rounded-full bg-[var(--color-surface)] px-2 py-1 text-[11px] font-medium text-[var(--color-text-secondary)]">
+                              {getAssetTypeLabel(asset.type)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                void handleUnlinkAsset(asset.id)
+                              }}
+                              className="rounded-[var(--radius)] px-2.5 py-1 text-[11px] font-medium text-[var(--color-destructive)] transition-colors hover:bg-[var(--color-destructive-soft)]"
+                            >
+                              연결 해제
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="flex justify-end pt-1">
+                      <button
+                        type="button"
+                        onClick={() => openCreateAssetModal('upload')}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--color-border)] bg-white px-3 text-[12px] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-text-primary)]"
                       >
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[var(--color-surface)] text-[16px]">
-                          {asset.type === 'resume' ? '📄' : asset.type === 'cover_letter' ? '✍️' : asset.type === 'portfolio' ? '🗂️' : '📎'}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-[13px] font-semibold text-[var(--color-text-primary)]">{asset.title}</p>
-                          <p className="text-[12px] text-[var(--color-text-tertiary)]">{formatDate(asset.linkedAt)} 연결</p>
-                        </div>
-                        <div className="flex w-full items-center justify-end gap-2 sm:ml-auto sm:w-auto">
-                          <span className="rounded-full bg-[var(--color-surface)] px-2 py-1 text-[11px] font-medium text-[var(--color-text-secondary)]">
-                            {getAssetTypeLabel(asset.type)}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={(event) => {
-                              event.stopPropagation()
-                              void handleUnlinkAsset(asset.id)
-                            }}
-                            className="rounded-[var(--radius)] px-2.5 py-1 text-[11px] font-medium text-[var(--color-destructive)] transition-colors hover:bg-[var(--color-destructive-soft)]"
-                          >
-                            연결 해제
-                          </button>
-                        </div>
-                      </div>
-                    ))}
+                        <Plus size={13} aria-hidden="true" />
+                        추가
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { ApplicationDetailPage } from './application-detail-page'
@@ -315,6 +315,46 @@ describe('ApplicationDetailPage', () => {
     expect(screen.queryByText('빠른 액션')).not.toBeInTheDocument()
   })
 
+  it('shows create cards when there are no linked assets and opens the write mode from the card', async () => {
+    const user = userEvent.setup()
+    vi.mocked(useApplicationDetailQuery).mockReturnValue({
+      data: {
+        ...mockDetailData,
+        linkedAssets: [],
+      },
+      isLoading: false,
+      isError: false,
+    } as never)
+
+    render(<ApplicationDetailPage id="app-1" />)
+
+    expect(screen.getByRole('button', { name: /글 작성/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /파일 업로드/i })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /글 작성/i }))
+
+    expect(screen.getByRole('dialog', { name: '자료 추가' })).toBeInTheDocument()
+    expect(screen.getByLabelText('작성 유형')).toBeInTheDocument()
+    expect(screen.queryByLabelText('파일 업로드 입력')).not.toBeInTheDocument()
+  })
+
+  it('opens the upload mode from the upload card and shows the small add button when assets exist', async () => {
+    const user = userEvent.setup()
+
+    render(<ApplicationDetailPage id="app-1" />)
+
+    const materialsSection = screen.getByText('지원 자료').closest('section')
+    expect(materialsSection).not.toBeNull()
+    expect(within(materialsSection as HTMLElement).getByRole('button', { name: '추가' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /글 작성/i })).not.toBeInTheDocument()
+
+    await user.click(within(materialsSection as HTMLElement).getByRole('button', { name: '추가' }))
+
+    expect(await screen.findByRole('dialog', { name: '자료 추가' })).toBeInTheDocument()
+    expect(screen.getByLabelText('파일 업로드 입력')).toBeInTheDocument()
+    expect(screen.queryByLabelText('작성 유형')).not.toBeInTheDocument()
+  })
+
   it('allows editing notes inline and saving them', async () => {
     const user = userEvent.setup()
     mockUpdateMutateAsync.mockResolvedValue({ success: true })
@@ -347,7 +387,8 @@ describe('ApplicationDetailPage', () => {
     await user.type(timeInput, '14:00')
     await user.type(screen.getByLabelText('장소 / 방식'), '온라인')
     await user.type(screen.getByLabelText('메모'), '사전 접속 필요')
-    await user.click(screen.getByRole('button', { name: '추가' }))
+    const scheduleDialog = screen.getByRole('dialog', { name: '일정 추가' })
+    await user.click(within(scheduleDialog).getByRole('button', { name: '추가' }))
 
     await waitFor(() => {
       expect(mockCreateScheduleMutateAsync).toHaveBeenCalledWith({

@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react'
+import { within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsPage } from './settings-page'
@@ -126,5 +127,22 @@ describe('SettingsPage', () => {
     expect(mockToastSuccess).toHaveBeenCalledWith('회원 탈퇴가 완료되었어요')
     expect(mockPush).toHaveBeenCalledWith('/login')
     expect(mockRefresh).toHaveBeenCalled()
+  })
+
+  it('renders email as the login method when the account uses email sign-in', () => {
+    render(
+      <SettingsPage
+        initialName="김지원"
+        email="jiwon@example.com"
+        authProvider="email"
+        hasSeenDashboardGuide
+      />,
+    )
+
+    const loginMethodLabel = screen.getByText('로그인 방식')
+    const loginMethodRow = loginMethodLabel.closest('div')?.parentElement
+
+    expect(loginMethodRow).not.toBeNull()
+    expect(within(loginMethodRow as HTMLElement).getByText('이메일')).toBeInTheDocument()
   })
 })

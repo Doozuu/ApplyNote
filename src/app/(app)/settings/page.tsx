@@ -19,12 +19,13 @@ export default async function Page() {
 
   const email = profile?.email ?? user?.email ?? ''
   const initialName = profile?.name?.trim() || email.split('@')[0] || '사용자'
+  const authProvider = user?.app_metadata?.provider === 'google' ? 'google' : 'email'
 
   return (
     <SettingsPage
       initialName={initialName}
       email={email}
-      authProvider="google"
+      authProvider={authProvider}
       hasSeenDashboardGuide={profile?.has_seen_dashboard_guide ?? false}
     />
   )

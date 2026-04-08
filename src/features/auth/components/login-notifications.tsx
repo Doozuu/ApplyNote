@@ -8,6 +8,14 @@ interface Props {
 
 export function LoginNotifications({ error }: Props) {
   const [bannerVisible, setBannerVisible] = useState(!!error)
+  const title =
+    error === 'magic_link_expired'
+      ? '이메일 링크를 다시 확인해주세요.'
+      : '로그인에 실패했어요.'
+  const description =
+    error === 'magic_link_expired'
+      ? '이메일 링크가 만료되었거나 이미 사용되었어요. 새 로그인 링크를 다시 받아주세요.'
+      : '다시 시도해주세요.'
 
   return (
     <>
@@ -31,8 +39,8 @@ export function LoginNotifications({ error }: Props) {
             <path d="M8 4.5v4M8 10.5v1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
           </svg>
           <span>
-            <strong className="font-semibold">로그인에 실패했어요.</strong>{' '}
-            Google 로그인을 다시 시도해주세요.
+            <strong className="font-semibold">{title}</strong>{' '}
+            {description}
           </span>
           <button
             onClick={() => setBannerVisible(false)}
