@@ -1,5 +1,4 @@
 import { createServerClient } from '@supabase/ssr'
-import type { EmailOtpType } from '@supabase/supabase-js'
 import { NextResponse, type NextRequest } from 'next/server'
 
 function isFirstSignIn(createdAt: string | null | undefined, lastSignInAt: string | null | undefined) {
@@ -21,8 +20,6 @@ export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
   const next = searchParams.get('next') ?? '/dashboard'
-  const tokenHash = searchParams.get('token_hash')
-  const type = searchParams.get('type')
 
   if (searchParams.get('error')) {
     return NextResponse.redirect(`${origin}/login?error=auth_failed`)
@@ -70,19 +67,6 @@ export async function GET(request: NextRequest) {
     }
 
     return redirect(`${origin}/login?error=auth_failed`)
-  }
-
-  if (tokenHash && type) {
-    const { data, error } = await supabase.auth.verifyOtp({
-      token_hash: tokenHash,
-      type: type as EmailOtpType,
-    })
-
-    if (!error && data.user) {
-      return redirect(`${origin}${next}`)
-    }
-
-    return redirect(`${origin}/login?error=magic_link_expired`)
   }
 
   return NextResponse.redirect(`${origin}/login?error=auth_failed`)

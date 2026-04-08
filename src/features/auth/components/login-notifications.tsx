@@ -8,14 +8,8 @@ interface Props {
 
 export function LoginNotifications({ error }: Props) {
   const [bannerVisible, setBannerVisible] = useState(!!error)
-  const title =
-    error === 'magic_link_expired'
-      ? '이메일 링크를 다시 확인해주세요.'
-      : '로그인에 실패했어요.'
-  const description =
-    error === 'magic_link_expired'
-      ? '이메일 링크가 만료되었거나 이미 사용되었어요. 새 로그인 링크를 다시 받아주세요.'
-      : '다시 시도해주세요.'
+  const title = '로그인에 실패했어요.'
+  const description = '다시 시도해주세요.'
 
   return (
     <>

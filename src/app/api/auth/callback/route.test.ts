@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET } from './route'
 
-const { mockExchangeCodeForSession, mockVerifyOtp, mockCreateServerClient } = vi.hoisted(() => ({
+const { mockExchangeCodeForSession, mockCreateServerClient } = vi.hoisted(() => ({
   mockExchangeCodeForSession: vi.fn(),
-  mockVerifyOtp: vi.fn(),
   mockCreateServerClient: vi.fn(),
 }))
 
@@ -18,7 +17,6 @@ beforeEach(() => {
   mockCreateServerClient.mockReturnValue({
     auth: {
       exchangeCodeForSession: mockExchangeCodeForSession,
-      verifyOtp: mockVerifyOtp,
     },
   })
 })
@@ -62,45 +60,11 @@ describe('GET /api/auth/callback', () => {
     expect(response.headers.get('location')).toBe('https://applynote.app/dashboard')
   })
 
-  it('매직 링크 token_hash를 검증하고 신규 사용자도 대시보드로 보낸다', async () => {
-    mockVerifyOtp.mockResolvedValue({
-      error: null,
-      data: {
-        user: {
-          created_at: '2026-04-02T00:00:00.000Z',
-          last_sign_in_at: '2026-04-02T00:00:20.000Z',
-          app_metadata: { provider: 'email' },
-        },
-      },
-    })
-
-    const request = new Request(
-      'https://applynote.app/api/auth/callback?token_hash=abc123&type=email'
-    )
-    const response = await GET(request as never)
-
-    expect(mockVerifyOtp).toHaveBeenCalledWith({
-      token_hash: 'abc123',
-      type: 'email',
-    })
-    expect(response.status).toBe(307)
-    expect(response.headers.get('location')).toBe('https://applynote.app/dashboard')
-  })
-
-  it('만료된 매직 링크는 에러와 함께 로그인으로 돌려보낸다', async () => {
-    mockVerifyOtp.mockResolvedValue({
-      error: { message: 'expired' },
-      data: { user: null },
-    })
-
-    const request = new Request(
-      'https://applynote.app/api/auth/callback?token_hash=expired&type=email'
-    )
+  it('code가 없으면 로그인 실패로 돌려보낸다', async () => {
+    const request = new Request('https://applynote.app/api/auth/callback')
     const response = await GET(request as never)
 
     expect(response.status).toBe(307)
-    expect(response.headers.get('location')).toBe(
-      'https://applynote.app/login?error=magic_link_expired'
-    )
+    expect(response.headers.get('location')).toBe('https://applynote.app/login?error=auth_failed')
   })
 })

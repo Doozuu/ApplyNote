@@ -5,14 +5,18 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 
 const RESEND_COOLDOWN_SECONDS = 60
+const OTP_EXPIRY_SECONDS = 600
 
 export function AuthForm() {
   const router = useRouter()
   const [supabase] = useState(() => createClient())
   const [email, setEmail] = useState('')
   const [sentEmail, setSentEmail] = useState<string | null>(null)
-  const [isSendingLink, setIsSendingLink] = useState(false)
+  const [otpCode, setOtpCode] = useState('')
+  const [isSendingOtp, setIsSendingOtp] = useState(false)
+  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false)
   const [cooldownRemaining, setCooldownRemaining] = useState(0)
+  const [otpExpiryRemaining, setOtpExpiryRemaining] = useState(0)
 
   useEffect(() => {
     let isMounted = true
@@ -55,6 +59,27 @@ export function AuthForm() {
     }
   }, [cooldownRemaining])
 
+  useEffect(() => {
+    if (otpExpiryRemaining <= 0) {
+      return
+    }
+
+    const timer = window.setInterval(() => {
+      setOtpExpiryRemaining((current) => {
+        if (current <= 1) {
+          window.clearInterval(timer)
+          return 0
+        }
+
+        return current - 1
+      })
+    }, 1000)
+
+    return () => {
+      window.clearInterval(timer)
+    }
+  }, [otpExpiryRemaining])
+
   const handleGoogleLogin = async () => {
     const isInAppBrowser = () => {
       const ua = navigator.userAgent
@@ -72,17 +97,12 @@ export function AuthForm() {
     })
   }
 
-  const sendMagicLink = async (emailAddress: string) => {
-    setIsSendingLink(true)
+  const sendOtp = async (emailAddress: string) => {
+    setIsSendingOtp(true)
 
-    const { error } = await supabase.auth.signInWithOtp({
-      email: emailAddress,
-      options: {
-        emailRedirectTo: `${window.location.origin}/api/auth/callback`,
-      },
-    })
+    const { error } = await supabase.auth.signInWithOtp({ email: emailAddress })
 
-    setIsSendingLink(false)
+    setIsSendingOtp(false)
 
     if (error) {
       alert('이메일 전송에 실패했어요. 잠시 후 다시 시도해주세요.')
@@ -90,10 +110,12 @@ export function AuthForm() {
     }
 
     setSentEmail(emailAddress)
+    setOtpCode('')
     setCooldownRemaining(RESEND_COOLDOWN_SECONDS)
+    setOtpExpiryRemaining(OTP_EXPIRY_SECONDS)
   }
 
-  const handleMagicLinkSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSendOtpSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
     const normalizedEmail = email.trim().toLowerCase()
@@ -102,7 +124,7 @@ export function AuthForm() {
       return
     }
 
-    await sendMagicLink(normalizedEmail)
+    await sendOtp(normalizedEmail)
   }
 
   const handleResend = async () => {
@@ -110,7 +132,38 @@ export function AuthForm() {
       return
     }
 
-    await sendMagicLink(sentEmail)
+    await sendOtp(sentEmail)
+  }
+
+  const handleOtpSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+
+    if (!sentEmail) {
+      return
+    }
+
+    const normalizedCode = otpCode.trim()
+
+    if (!normalizedCode) {
+      return
+    }
+
+    setIsVerifyingOtp(true)
+
+    const { error } = await supabase.auth.verifyOtp({
+      email: sentEmail,
+      token: normalizedCode,
+      type: 'email',
+    })
+
+    setIsVerifyingOtp(false)
+
+    if (error) {
+      alert('인증 코드가 올바르지 않아요. 다시 확인해주세요.')
+      return
+    }
+
+    router.replace('/dashboard')
   }
 
   return (
@@ -121,10 +174,10 @@ export function AuthForm() {
             <MailCheckIcon />
           </div>
           <h1 className="text-[20px] font-bold tracking-[-0.3px] text-[var(--color-text-primary)]">
-            메일을 확인해주세요
+            인증 코드를 입력해주세요
           </h1>
           <p className="mt-2 text-[14px] leading-[1.6] text-[var(--color-text-secondary)]">
-            아래 이메일로 로그인 링크를 보냈어요.
+            아래 이메일로 8자리 인증 코드를 보냈어요.
           </p>
           <p className="mt-1 text-[14px] font-semibold text-[var(--color-text-primary)]">
             {sentEmail}
@@ -133,22 +186,60 @@ export function AuthForm() {
             메일이 보이지 않으면 스팸함을 확인하거나 잠시 후 다시 보내주세요.
           </p>
 
-          <div className="mt-6 flex flex-col gap-2">
+          <form className="mt-6 flex flex-col gap-3" onSubmit={handleOtpSubmit}>
+            <div className="text-left">
+              <div className="mb-1.5 flex items-center justify-between gap-3">
+                <label
+                  htmlFor="otp-code"
+                  className="block text-[13px] font-medium text-[var(--color-text-secondary)]"
+                >
+                  인증 코드
+                </label>
+                <span className="text-[12px] font-medium text-[#DC2626]">
+                  {formatRemainingTime(otpExpiryRemaining)}
+                </span>
+              </div>
+              <input
+                id="otp-code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                placeholder="8자리 코드를 입력하세요"
+                value={otpCode}
+                onChange={(event) => setOtpCode(event.target.value.replace(/\D/g, '').slice(0, 8))}
+                className="h-11 w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white px-3.5 text-[14px] text-[var(--color-text-primary)] outline-none transition-[border-color,box-shadow] placeholder:text-[var(--color-text-tertiary)] focus:border-[var(--color-accent)] focus:shadow-[0_0_0_3px_rgba(79,70,229,0.1)]"
+                required
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={isVerifyingOtp}
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[#4F46E5] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-[#4338CA] disabled:cursor-not-allowed disabled:bg-[var(--color-text-tertiary)]"
+            >
+              {isVerifyingOtp ? <ButtonSpinner /> : null}
+              <span>{isVerifyingOtp ? '확인 중...' : '로그인하기'}</span>
+            </button>
+          </form>
+
+          <div className="mt-3 flex flex-col gap-2">
             <button
               type="button"
               onClick={handleResend}
-              disabled={cooldownRemaining > 0 || isSendingLink}
+              disabled={cooldownRemaining > 0 || isSendingOtp}
               className="h-10 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-text-primary)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {cooldownRemaining > 0
                 ? `${cooldownRemaining}초 후 다시 보내기`
-                : '로그인 링크 다시 보내기'}
+                : '인증 코드 다시 보내기'}
             </button>
             <button
               type="button"
               onClick={() => {
                 setSentEmail(null)
+                setOtpCode('')
                 setCooldownRemaining(0)
+                setOtpExpiryRemaining(0)
               }}
               className="h-9 text-[13px] text-[var(--color-text-tertiary)] transition-colors hover:text-[var(--color-text-secondary)]"
             >
@@ -182,7 +273,7 @@ export function AuthForm() {
             <div className="h-px flex-1 bg-[var(--color-border-subtle)]" />
           </div>
 
-          <form className="flex flex-col gap-3" onSubmit={handleMagicLinkSubmit}>
+          <form className="flex flex-col gap-3" onSubmit={handleSendOtpSubmit}>
             <div>
               <label
                 htmlFor="email"
@@ -217,11 +308,11 @@ export function AuthForm() {
 
             <button
               type="submit"
-              disabled={isSendingLink}
+              disabled={isSendingOtp}
               className="flex h-11 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[#4F46E5] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-[#4338CA] disabled:cursor-not-allowed disabled:bg-[var(--color-text-tertiary)]"
             >
-              {isSendingLink ? <ButtonSpinner /> : null}
-              <span>{isSendingLink ? '전송 중...' : '이메일 링크 받기'}</span>
+              {isSendingOtp ? <ButtonSpinner /> : null}
+              <span>{isSendingOtp ? '전송 중...' : '인증 코드 받기'}</span>
             </button>
           </form>
 
@@ -247,6 +338,13 @@ function ButtonSpinner() {
   )
 }
 
+function formatRemainingTime(totalSeconds: number) {
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+
+  return `${minutes}:${seconds.toString().padStart(2, '0')}`
+}
+
 function GoogleIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
@@ -268,13 +366,6 @@ function MailCheckIcon() {
       />
       <path
         d="m5 8 6.053 4.49a1.6 1.6 0 0 0 1.894 0L19 8"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="m9.5 15 1.8 1.8L15 13.1"
         stroke="currentColor"
         strokeWidth="1.6"
         strokeLinecap="round"
