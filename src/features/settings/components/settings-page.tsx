@@ -11,13 +11,14 @@ import { ResponsiveModal, ResponsiveModalBody, ResponsiveModalFooter, Responsive
 interface SettingsPageProps {
   initialName: string
   email: string
-  authProvider: 'google'
+  authProvider: 'google' | 'email'
   hasSeenDashboardGuide: boolean
 }
 
 export function SettingsPage({
   initialName,
   email,
+  authProvider,
   hasSeenDashboardGuide: initialHasSeenDashboardGuide,
 }: SettingsPageProps) {
   const router = useRouter()
@@ -207,7 +208,9 @@ export function SettingsPage({
             <div className="flex flex-wrap items-center gap-4 px-5 py-4">
               <div className="min-w-0 flex-1">
                 <div className="text-[13.5px] font-medium text-[var(--color-text-primary)]">로그인 방식</div>
-                <div className="mt-1 text-[13px] text-[var(--color-text-secondary)]">Google</div>
+                <div className="mt-1 text-[13px] text-[var(--color-text-secondary)]">
+                  {authProvider === 'google' ? 'Google' : '이메일'}
+                </div>
               </div>
               <button
                 type="button"
